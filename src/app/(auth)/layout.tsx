@@ -38,9 +38,15 @@ export default function LayoutAuth({ children }: { children: ReactNode }) {
 
         <div className="animate-entrar mx-auto my-auto w-full max-w-sm py-10">{children}</div>
 
-        <p className="mx-auto w-full max-w-sm text-xs text-suave">
-          © {new Date().getFullYear()} UMP Jóquei · “Ninguém despreze a tua mocidade; pelo contrário, torna-te padrão dos fiéis.” 1 Tm 4.12
-        </p>
+        <footer className="mx-auto w-full max-w-sm text-center">
+          <figure>
+            <blockquote className="text-[13px] leading-relaxed text-suave italic">
+              “Ninguém despreze a tua mocidade; pelo contrário, torna-te padrão dos fiéis.”
+            </blockquote>
+            <figcaption className="mt-1 text-xs font-semibold text-texto/70">1 Timóteo 4.12</figcaption>
+          </figure>
+          <p className="mt-4 border-t border-borda pt-3 text-[11px] text-suave">© {new Date().getFullYear()} UMP Jóquei</p>
+        </footer>
       </section>
     </div>
   );
