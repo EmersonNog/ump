@@ -142,41 +142,11 @@ body {
     linear-gradient(160deg, var(--color-azul-600) 0%, #0a1a8f 55%, #0b1033 100%);
 }
 
-/* Placas de "vidro" decorativas sobre o painel da marca. */
-.vidro {
-  border: 1px solid rgb(255 255 255 / 0.16);
-  background: rgb(255 255 255 / 0.06);
-}
-
-/* Carteirinha metálica do login: brilho que atravessa a superfície e leve flutuação. */
-@keyframes brilho-metal {
-  0%,
-  55% {
-    transform: translateX(-120%);
-  }
-  100% {
-    transform: translateX(120%);
-  }
-}
-@keyframes flutuar {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-10px);
-  }
-}
-@keyframes encher-mes {
-  from {
-    background: #d6d9e4;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .carteirinha,
-  .carteirinha * {
-    animation: none !important;
-  }
+/* Painel do login: azul royal puro (sem o brilho laranja), como o painel do Patrial; a cena 3D fica por cima. */
+.painel-login {
+  background:
+    radial-gradient(65% 50% at 30% 18%, #3552ff 0%, transparent 62%),
+    linear-gradient(165deg, #1a33e0 0%, var(--color-azul-600) 40%, #0a1a8f 75%, #0b1466 100%);
 }
 
 /* Áreas seguras (notch / barra de gestos) quando instalado. */
