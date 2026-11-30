@@ -6,144 +6,70 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 
 /**
- * Cena 3D do login (three.js), no padrão do Patrial: uma plaqueta metálica de "comprovante conferido" que
- * troca de item com o número rolando e um leitor de código de barras passando, placas de vidro flutuando,
- * barras de gráfico ao fundo e paralaxe com o mouse. Sem dados de membros (itens fictícios).
+ * Cena 3D do login (three.js): o emblema da União de Mocidade Presbiteriana em volume — estrela,
+ * medalhão "UMP", tocha com chama viva e brasas subindo — com o anel "ump·jóquei" girando em volta,
+ * placas de vidro ao fundo e paralaxe com o mouse.
  * Só roda no computador (o painel não aparece no celular); respeita "reduzir movimento".
  * É carregado sob demanda por `painel-3d.tsx`, para o three.js não pesar no celular.
  */
 
-type ItemPlaqueta = { numero: string; titulo: string; detalhe: string };
-
-const ITENS: ItemPlaqueta[] = [
-  { numero: "012.905", titulo: "Mensalidade de novembro", detalhe: "Pago via Pix · R$ 20,00" },
-  { numero: "020.611", titulo: "Acampamento de Carnaval", detalhe: "Pago via Pix · R$ 180,00" },
-  { numero: "004.218", titulo: "Camisa da UMP 2026", detalhe: "Pago via Pix · R$ 45,00" },
-  { numero: "031.077", titulo: "Mensalidade de dezembro", detalhe: "Comprovante em análise" },
-];
-
-const LARGURA_TEX = 1024;
-const ALTURA_TEX = 640;
 const FONTE = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif';
 
-/** Barras do código (larguras fixas, estilo Code 128). */
-const BARRAS = Array.from({ length: 46 }, (_, i) => ((i * 7 + 3) % 5) + 1);
-
-function caminhoArredondado(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
-  c.beginPath();
-  c.moveTo(x + r, y);
-  c.arcTo(x + w, y, x + w, y + h, r);
-  c.arcTo(x + w, y + h, x, y + h, r);
-  c.arcTo(x, y + h, x, y, r);
-  c.arcTo(x, y, x + w, y, r);
-  c.closePath();
+/** Estrela de 5 pontas (contorno vazado, como no emblema). */
+function formaEstrela(raio: number, miolo: number) {
+  const pontos = (r: number, ri: number) =>
+    Array.from({ length: 10 }, (_, i) => {
+      const a = Math.PI / 2 + (i * Math.PI) / 5;
+      const rr = i % 2 === 0 ? r : ri;
+      return new THREE.Vector2(Math.cos(a) * rr, Math.sin(a) * rr);
+    });
+  const forma = new THREE.Shape(pontos(raio, raio * 0.46));
+  forma.holes.push(new THREE.Path(pontos(raio * miolo, raio * miolo * 0.46).reverse()));
+  return forma;
 }
 
-/**
- * Desenha a face da plaqueta. `rolagem` (0→1) faz cada dígito rolar do número anterior para o novo;
- * `varredura` (0→1) é a posição do feixe vermelho no código de barras.
- */
-function desenharFace(
-  c: CanvasRenderingContext2D,
-  logo: HTMLImageElement | null,
-  anterior: ItemPlaqueta,
-  atual: ItemPlaqueta,
-  rolagem: number,
-  varredura: number,
-) {
-  const W = LARGURA_TEX;
-  const H = ALTURA_TEX;
-  c.clearRect(0, 0, W, H);
-
-  // Metal escovado claro.
-  const g = c.createLinearGradient(0, 0, W, H);
-  g.addColorStop(0, "#ffffff");
-  g.addColorStop(0.38, "#e6e8f0");
-  g.addColorStop(0.52, "#fafbfd");
-  g.addColorStop(1, "#d3d7e2");
-  caminhoArredondado(c, 0, 0, W, H, 56);
-  c.fillStyle = g;
-  c.fill();
-  c.save();
-  c.clip();
-  c.globalAlpha = 0.05;
-  for (let y = 0; y < H; y += 3) {
-    c.fillStyle = y % 6 ? "#000" : "#fff";
-    c.fillRect(0, y, W, 1);
-  }
-  c.restore();
-
-  // Cabeçalho com o emblema.
-  if (logo?.complete && logo.naturalWidth) c.drawImage(logo, 64, 44, 34, 61);
-  c.fillStyle = "#2a2f4c";
-  c.font = `600 30px ${FONTE}`;
-  c.textBaseline = "middle";
-  c.fillText("Comprovante conferido · UMP Jóquei", 112, 76);
-
-  // "Nº" + número com dígitos rolando.
-  c.fillStyle = "#565c7a";
-  c.font = `500 34px ${FONTE}`;
-  c.fillText("Nº", 64, 218);
-  c.font = `800 128px ${FONTE}`;
-  c.textBaseline = "alphabetic";
-  let x = 116;
-  const base = 260;
-  const alturaLinha = 132;
-  for (let i = 0; i < atual.numero.length; i++) {
-    const ch = atual.numero[i];
-    const larg = c.measureText(ch).width;
-    const antes = anterior.numero[i] ?? ch;
-    // Cada coluna começa um pouco depois da anterior (efeito "odômetro").
-    const p = Math.min(1, Math.max(0, rolagem * 1.6 - i * 0.09));
-    const e = 1 - Math.pow(1 - p, 3);
-    c.save();
-    c.beginPath();
-    c.rect(x - 4, base - alturaLinha + 18, larg + 8, alturaLinha);
-    c.clip();
-    c.fillStyle = "#161a33";
-    if (antes === ch || p >= 1) {
-      c.fillText(ch, x, base);
-    } else {
-      c.fillText(antes, x, base - e * alturaLinha);
-      c.fillText(ch, x, base + (1 - e) * alturaLinha);
-    }
-    c.restore();
-    x += larg;
-  }
-
-  // Título e detalhe (trocam com um leve fade durante a rolagem).
-  const fade = rolagem < 1 ? Math.abs(rolagem * 2 - 1) : 1;
-  const texto = rolagem < 0.5 ? anterior : atual;
-  c.globalAlpha = fade;
-  c.fillStyle = "#161a33";
-  c.font = `600 40px ${FONTE}`;
-  c.fillText(texto.titulo, 64, 334);
-  c.fillStyle = "#454b6b";
-  c.font = `500 32px ${FONTE}`;
-  c.fillText(texto.detalhe, 64, 384);
-  c.globalAlpha = 1;
-
-  // Código de barras.
-  const topo = 448;
-  const altura = 104;
-  let bx = 64;
-  c.fillStyle = "#161a33";
-  BARRAS.forEach((w, i) => {
-    if (i % 2 === 0) c.fillRect(bx, topo, w * 4, altura);
-    bx += w * 4 + 4;
+/** Labareda: perfil em gota girado em torno do eixo (LatheGeometry). */
+function geometriaChama(altura: number, largura: number) {
+  const perfil = Array.from({ length: 24 }, (_, i) => {
+    const t = i / 23;
+    const r = largura * Math.pow(Math.sin(Math.PI * Math.min(1, t * 1.15)), 0.9) * (1 - t * 0.55);
+    return new THREE.Vector2(Math.max(0.0001, r), t * altura);
   });
-  const fim = bx;
+  return new THREE.LatheGeometry(perfil, 32);
+}
 
-  // Feixe do leitor passando.
-  const fx = 64 + (fim - 64) * varredura;
-  const brilho = c.createLinearGradient(fx - 26, 0, fx + 26, 0);
-  brilho.addColorStop(0, "rgba(255,40,40,0)");
-  brilho.addColorStop(0.5, "rgba(255,40,40,0.55)");
-  brilho.addColorStop(1, "rgba(255,40,40,0)");
-  c.fillStyle = brilho;
-  c.fillRect(fx - 26, topo - 10, 52, altura + 20);
-  c.fillStyle = "#ff2a2a";
-  c.fillRect(fx - 2, topo - 10, 4, altura + 20);
+/** Textura com texto em faixa (anel "ump·jóquei" ou "UMP" do medalhão). */
+function texturaTexto(texto: string, larg: number, alt: number, cor: string, fundo: string | null, tamanho: number, peso = 800) {
+  const tela = document.createElement("canvas");
+  tela.width = larg;
+  tela.height = alt;
+  const c = tela.getContext("2d")!;
+  if (fundo) {
+    c.fillStyle = fundo;
+    c.fillRect(0, 0, larg, alt);
+  }
+  c.fillStyle = cor;
+  c.font = `${peso} ${tamanho}px ${FONTE}`;
+  c.textAlign = "center";
+  c.textBaseline = "middle";
+  c.fillText(texto, larg / 2, alt / 2 + tamanho * 0.04);
+  const t = new THREE.CanvasTexture(tela);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+/** Brilho radial (sprite) atrás da chama. */
+function texturaBrilho() {
+  const tela = document.createElement("canvas");
+  tela.width = tela.height = 256;
+  const c = tela.getContext("2d")!;
+  const g = c.createRadialGradient(128, 128, 0, 128, 128, 128);
+  g.addColorStop(0, "rgba(255,170,90,0.9)");
+  g.addColorStop(0.35, "rgba(255,90,40,0.35)");
+  g.addColorStop(1, "rgba(255,60,20,0)");
+  c.fillStyle = g;
+  c.fillRect(0, 0, 256, 256);
+  return new THREE.CanvasTexture(tela);
 }
 
 export function CenaLogin() {
@@ -153,228 +79,256 @@ export function CenaLogin() {
   useEffect(() => {
     const el = caixa.current;
     if (!el) return;
-    let parar = () => {};
 
-    (() => {
-      const reduzir = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      let renderer: THREE.WebGLRenderer;
-      try {
-        renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "low-power" });
-      } catch {
-        return; // sem WebGL: fica a versão em CSS
-      }
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-      renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.outputColorSpace = THREE.SRGBColorSpace;
-      renderer.domElement.style.cssText = "position:absolute;inset:0;width:100%;height:100%";
-      el.appendChild(renderer.domElement);
+    const reduzir = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "low-power" });
+    } catch {
+      return; // sem WebGL: fica só o painel azul com o texto
+    }
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.domElement.style.cssText = "position:absolute;inset:0;width:100%;height:100%";
+    el.appendChild(renderer.domElement);
 
-      const cena = new THREE.Scene();
-      const pmrem = new THREE.PMREMGenerator(renderer);
-      cena.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    const cena = new THREE.Scene();
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    cena.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 
-      const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
-      camera.position.set(0, 0, 14);
+    const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
+    camera.position.set(0, 0, 15);
+    const luz = new THREE.DirectionalLight(0xffffff, 1.3);
+    luz.position.set(-4, 6, 8);
+    const luzChama = new THREE.PointLight(0xff6a2a, 6, 7, 1.6);
+    cena.add(luz, luzChama, new THREE.AmbientLight(0xc9ccff, 0.55));
 
-      const luz = new THREE.DirectionalLight(0xffffff, 1.4);
-      luz.position.set(-4, 6, 8);
-      cena.add(luz, new THREE.AmbientLight(0xc9ccff, 0.6));
+    const mundo = new THREE.Group();
+    cena.add(mundo);
 
-      const mundo = new THREE.Group();
-      cena.add(mundo);
+    // Placas de vidro ao fundo.
+    const matVidro = new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.07, roughness: 0.05, clearcoat: 1, depthWrite: false });
+    const matBorda = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.2 });
+    const vidros = [
+      { p: [-3.3, 3.6, -3], s: [2.2, 1.6], r: -0.06, f: 0 },
+      { p: [3.1, 4.2, -3.5], s: [2.6, 1.5], r: 0.04, f: 1.3 },
+      { p: [3.0, -1.9, -2.5], s: [1.9, 1.9], r: 0.12, f: 2.1 },
+      { p: [-3.4, -2.6, -2.2], s: [2.0, 1.4], r: -0.1, f: 3.4 },
+    ].map(({ p, s, r, f }) => {
+      const g = new RoundedBoxGeometry(s[0], s[1], 0.06, 4, 0.18);
+      const m = new THREE.Mesh(g, matVidro);
+      m.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 30), matBorda));
+      m.position.set(p[0], p[1], p[2]);
+      m.rotation.z = r;
+      mundo.add(m);
+      return { m, y: p[1], f };
+    });
 
-      // Barras de gráfico ao fundo (vidro azulado) e "chão" inclinado.
-      const matBarra = new THREE.MeshPhysicalMaterial({
-        color: 0x8ea2ff,
-        transparent: true,
-        opacity: 0.16,
-        roughness: 0.2,
-        metalness: 0,
-        clearcoat: 1,
-        side: THREE.DoubleSide,
-        depthWrite: false,
-      });
-      const barras = [1.9, 2.7, 3.6, 4.6].map((h, i) => {
-        const b = new THREE.Mesh(new RoundedBoxGeometry(0.95, h, 0.45, 3, 0.12), matBarra);
-        b.position.set(0.1 + i * 1.35, -4.6 + h / 2, -3.5);
-        mundo.add(b);
-        return b;
-      });
-      const faixa = new THREE.Mesh(
-        new THREE.PlaneGeometry(26, 2.6),
-        new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.05, depthWrite: false }),
+    // Emblema: estrela, medalhão "UMP", copo e haste da tocha.
+    const emblema = new THREE.Group();
+    const metal = new THREE.MeshPhysicalMaterial({ color: 0xf2f4fa, metalness: 0.85, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.15 });
+    const RAIO = 1.55;
+    const estrela = new THREE.Mesh(
+      new THREE.ExtrudeGeometry(formaEstrela(RAIO, 0.78), { depth: 0.22, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.04, bevelSegments: 3, curveSegments: 4 }),
+      metal,
+    );
+    estrela.position.z = -0.11;
+    emblema.add(estrela);
+
+    const medalhao = new THREE.Group();
+    const aro = new THREE.Mesh(new THREE.TorusGeometry(0.66, 0.07, 18, 64), metal);
+    const disco = new THREE.Mesh(
+      new THREE.CircleGeometry(0.62, 64),
+      new THREE.MeshStandardMaterial({ map: texturaTexto("UMP", 512, 512, "#0b3fa6", "#ffffff", 250, 900), roughness: 0.4, toneMapped: false }),
+    );
+    disco.position.z = 0.02;
+    medalhao.add(aro, disco);
+    medalhao.position.set(0, -0.12, 0.16);
+    emblema.add(medalhao);
+
+    const copo = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.42, 0.34, 40), metal);
+    copo.position.y = RAIO + 0.02;
+    const borda = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.05, 12, 48), metal);
+    borda.rotation.x = Math.PI / 2;
+    borda.position.y = RAIO + 0.19;
+    const haste = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.035, 2.3, 24), metal);
+    haste.position.y = -RAIO - 0.75;
+    emblema.add(copo, borda, haste);
+
+    // Chama: labaredas vermelhas por fora, laranja e amarela por dentro (brilhando, sem sombra).
+    const chama = new THREE.Group();
+    chama.position.y = RAIO + 0.2;
+    const camadas = [
+      { cor: 0xdf0a16, alt: 1.75, larg: 0.5, x: 0, rz: 0, f: 0, op: 0.95 },
+      { cor: 0xe11d2a, alt: 1.2, larg: 0.32, x: -0.36, rz: 0.32, f: 1.7, op: 0.95 },
+      { cor: 0xe11d2a, alt: 1.3, larg: 0.32, x: 0.36, rz: -0.3, f: 3.1, op: 0.95 },
+      { cor: 0xff6600, alt: 1.15, larg: 0.32, x: 0, rz: 0, f: 0.8, op: 0.9 },
+      { cor: 0xffc34d, alt: 0.6, larg: 0.17, x: 0, rz: 0, f: 2.4, op: 0.95 },
+    ].map(({ cor, alt, larg, x, rz, f, op }, i) => {
+      const m = new THREE.Mesh(
+        geometriaChama(alt, larg),
+        new THREE.MeshBasicMaterial({ color: cor, transparent: true, opacity: op, depthWrite: false, toneMapped: false }),
       );
-      faixa.position.set(0, -3.6, -2.5);
-      faixa.rotation.z = 0.16;
-      mundo.add(faixa);
+      m.position.set(x, 0, 0.02 * i);
+      m.rotation.z = rz;
+      chama.add(m);
+      return { m, rz, f };
+    });
+    const brilho = new THREE.Sprite(
+      new THREE.SpriteMaterial({ map: texturaBrilho(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }),
+    );
+    brilho.scale.set(3.4, 3.4, 1);
+    brilho.position.y = 0.7;
+    chama.add(brilho);
+    emblema.add(chama);
+    luzChama.position.set(0, RAIO + 1, 1.2);
 
-      // Placas de vidro flutuando.
-      const matVidro = new THREE.MeshPhysicalMaterial({
-        color: 0xffffff,
-        transparent: true,
-        opacity: 0.07,
-        roughness: 0.05,
-        clearcoat: 1,
-        depthWrite: false,
+    // Brasas subindo.
+    const N = 70;
+    const posicoes = new Float32Array(N * 3);
+    const brasas = Array.from({ length: N }, () => ({ x: 0, y: 0, z: 0, v: 0, vida: 0, desvio: 0 }));
+    const nascer = (b: (typeof brasas)[number], inicio = false) => {
+      b.x = (Math.random() - 0.5) * 0.6;
+      b.y = RAIO + 0.6 + (inicio ? Math.random() * 2.4 : Math.random() * 0.4);
+      b.z = (Math.random() - 0.5) * 0.4;
+      b.v = 0.5 + Math.random() * 0.8;
+      b.desvio = Math.random() * Math.PI * 2;
+    };
+    brasas.forEach((b) => nascer(b, true));
+    const geoBrasas = new THREE.BufferGeometry();
+    geoBrasas.setAttribute("position", new THREE.BufferAttribute(posicoes, 3));
+    const pontos = new THREE.Points(
+      geoBrasas,
+      new THREE.PointsMaterial({ color: 0xffa04a, size: 0.07, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }),
+    );
+    emblema.add(pontos);
+
+    // Anel "ump·jóquei" girando em volta da tocha (frente nítida, verso apagado).
+    const texAnel = texturaTexto("ump·jóquei · ump·jóquei · ump·jóquei · ", 4096, 160, "#ffffff", null, 110, 700);
+    texAnel.wrapS = THREE.RepeatWrapping;
+    const geoAnel = new THREE.CylinderGeometry(2.7, 2.7, 0.3, 128, 1, true);
+    const anelFrente = new THREE.Mesh(geoAnel, new THREE.MeshBasicMaterial({ map: texAnel, transparent: true, side: THREE.FrontSide, depthWrite: false, opacity: 0.85, toneMapped: false }));
+    const anelVerso = new THREE.Mesh(geoAnel, new THREE.MeshBasicMaterial({ map: texAnel, transparent: true, side: THREE.BackSide, depthWrite: false, opacity: 0.18, toneMapped: false }));
+    const anel = new THREE.Group();
+    anel.add(anelVerso, anelFrente);
+    anel.rotation.set(0.42, 0, -0.14);
+    anel.position.y = 0.05;
+    emblema.add(anel);
+
+    emblema.position.set(-0.1, 0.35, 0.4);
+    // Em painéis baixos o texto ocupa mais espaço: o emblema diminui e sobe.
+    let yBase = 0.35;
+    mundo.add(emblema);
+
+    // Paralaxe com o mouse.
+    const alvo = { x: 0, y: 0 };
+    const atual = { x: 0, y: 0 };
+    function aoMover(e: PointerEvent) {
+      const r = el!.getBoundingClientRect();
+      alvo.x = ((e.clientX - r.left) / r.width - 0.5) * 2;
+      alvo.y = ((e.clientY - r.top) / r.height - 0.5) * 2;
+    }
+    window.addEventListener("pointermove", aoMover);
+
+    function ajustar() {
+      const w = el!.clientWidth;
+      const h = el!.clientHeight;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.position.z = 15 / Math.min(1, camera.aspect * 1.25);
+      camera.updateProjectionMatrix();
+      const k = Math.min(1, Math.max(0.6, h / 860));
+      emblema.scale.setScalar(0.7 * k);
+      yBase = 0.35 + (1 - k) * 2.2;
+    }
+    const observador = new ResizeObserver(ajustar);
+    observador.observe(el);
+    ajustar();
+
+    const relogio = new THREE.Clock();
+    let quadro = 0;
+    let anterior = 0;
+    function render() {
+      const t = relogio.getElapsedTime();
+      const dt = Math.min(0.05, t - anterior);
+      anterior = t;
+      const mov = reduzir ? 0 : 1;
+
+      // Chama tremulando (cada labareda no seu ritmo).
+      camadas.forEach(({ m, rz, f }, i) => {
+        const tremor = Math.sin(t * 9 + f) * 0.06 + Math.sin(t * 15.3 + f * 2) * 0.04;
+        m.scale.set(1 - tremor * 0.4 * mov, 1 + tremor * mov + (i === 0 ? Math.sin(t * 2.3) * 0.05 * mov : 0), 1);
+        m.rotation.z = rz + Math.sin(t * 3.1 + f) * 0.06 * mov;
       });
-      const matBorda = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.22 });
-      const vidros = [
-        { p: [0.4, 3.9, -2.5], s: [2.2, 1.6], r: -0.05, f: 0 },
-        { p: [2.9, 4.5, -3.5], s: [2.6, 1.5], r: 0.02, f: 1.3 },
-        { p: [2.6, -1.4, -1.5], s: [1.8, 1.8], r: 0.12, f: 2.1 },
-        { p: [-3.4, -3.3, -2], s: [2, 1.4], r: -0.08, f: 3.4 },
-      ].map(({ p, s, r, f }) => {
-        const g = new RoundedBoxGeometry(s[0], s[1], 0.06, 4, 0.18);
-        const m = new THREE.Mesh(g, matVidro);
-        m.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 30), matBorda));
-        m.position.set(p[0], p[1], p[2]);
-        m.rotation.z = r;
-        mundo.add(m);
-        return { m, y: p[1], f };
-      });
+      brilho.material.opacity = 0.8 + Math.sin(t * 11) * 0.08 * mov;
+      luzChama.intensity = 6 + Math.sin(t * 13) * 1.2 * mov;
 
-      // Plaqueta metálica.
-      const plaqueta = new THREE.Group();
-      const largura = 3.9;
-      const altura = largura * (ALTURA_TEX / LARGURA_TEX);
-      const corpo = new THREE.Mesh(
-        new RoundedBoxGeometry(largura, altura, 0.16, 6, 0.24),
-        new THREE.MeshPhysicalMaterial({ color: 0xdfe2ea, metalness: 0.9, roughness: 0.28, clearcoat: 1, clearcoatRoughness: 0.2 }),
-      );
-      plaqueta.add(corpo);
-
-      const tela = document.createElement("canvas");
-      tela.width = LARGURA_TEX;
-      tela.height = ALTURA_TEX;
-      const ctx = tela.getContext("2d")!;
-      const textura = new THREE.CanvasTexture(tela);
-      textura.colorSpace = THREE.SRGBColorSpace;
-      textura.anisotropy = renderer.capabilities.getMaxAnisotropy();
-      const face = new THREE.Mesh(
-        new THREE.PlaneGeometry(largura - 0.04, altura - 0.04),
-        // Sem tone mapping na face: o texto sai com as cores reais (o ACES clareia o escuro).
-        new THREE.MeshPhysicalMaterial({ map: textura, transparent: true, metalness: 0.12, roughness: 0.42, clearcoat: 0.35, clearcoatRoughness: 0.3, toneMapped: false }),
-      );
-      face.position.z = 0.081;
-      plaqueta.add(face);
-
-      // Parafusos.
-      const matParafuso = new THREE.MeshStandardMaterial({ color: 0xc4c8d4, metalness: 1, roughness: 0.25 });
-      for (const [px, py] of [
-        [largura / 2 - 0.26, altura / 2 - 0.26],
-        [largura / 2 - 0.26, -altura / 2 + 0.26],
-      ]) {
-        const s = new THREE.Mesh(new THREE.SphereGeometry(0.075, 20, 12), matParafuso);
-        s.scale.z = 0.5;
-        s.position.set(px, py, 0.1);
-        plaqueta.add(s);
-      }
-      plaqueta.position.set(-0.35, 0.7, 0.6);
-      mundo.add(plaqueta);
-
-      const logo = new Image();
-      logo.src = "/marca/ump-emblema.png";
-
-      // Estado da animação.
-      let indice = 0;
-      let inicioTroca = performance.now() + 1200;
-      const DURACAO_TROCA = 1100;
-      const INTERVALO = 4200;
-      const alvo = { x: 0, y: 0 };
-      const atual = { x: 0, y: 0 };
-
-      function aoMover(e: PointerEvent) {
-        const r = el!.getBoundingClientRect();
-        alvo.x = ((e.clientX - r.left) / r.width - 0.5) * 2;
-        alvo.y = ((e.clientY - r.top) / r.height - 0.5) * 2;
-      }
-      window.addEventListener("pointermove", aoMover);
-
-      function ajustar() {
-        const w = el!.clientWidth;
-        const h = el!.clientHeight;
-        renderer.setSize(w, h, false);
-        camera.aspect = w / h;
-        // Em painéis estreitos, afasta a câmera para a plaqueta caber.
-        camera.position.z = 15 / Math.min(1, camera.aspect * 1.25);
-        camera.updateProjectionMatrix();
-      }
-      const observador = new ResizeObserver(ajustar);
-      observador.observe(el);
-      ajustar();
-
-      let quadro = 0;
-      const relogio = new THREE.Clock();
-      function render(agora: number) {
-        const t = relogio.getElapsedTime();
-        // Troca de item: número rola, título faz fade.
-        if (!reduzir && agora - inicioTroca > INTERVALO) {
-          indice = (indice + 1) % ITENS.length;
-          inicioTroca = agora;
+      // Brasas.
+      brasas.forEach((b, i) => {
+        if (mov) {
+          b.y += b.v * dt;
+          b.x += Math.sin(t * 2 + b.desvio) * 0.15 * dt;
+          if (b.y > RAIO + 3.4) nascer(b);
         }
-        const rolagem = reduzir ? 1 : Math.min(1, Math.max(0, (agora - inicioTroca) / DURACAO_TROCA));
-        const anterior = ITENS[(indice + ITENS.length - 1) % ITENS.length];
-        const varredura = reduzir ? 0.35 : (t * 0.45) % 1;
-        desenharFace(ctx, logo, anterior, ITENS[indice], rolagem, varredura);
-        textura.needsUpdate = true;
+        posicoes[i * 3] = b.x;
+        posicoes[i * 3 + 1] = b.y;
+        posicoes[i * 3 + 2] = b.z;
+      });
+      geoBrasas.attributes.position.needsUpdate = true;
 
-        // Paralaxe suave com o mouse + balanço da plaqueta.
-        atual.x += (alvo.x - atual.x) * 0.05;
-        atual.y += (alvo.y - atual.y) * 0.05;
-        mundo.rotation.y = atual.x * 0.12;
-        mundo.rotation.x = atual.y * 0.08;
-        const balanco = reduzir ? 0 : 1;
-        plaqueta.rotation.set(
-          0.2 + Math.sin(t * 0.7) * 0.04 * balanco + atual.y * 0.1,
-          -0.42 + Math.sin(t * 0.5) * 0.06 * balanco + atual.x * 0.2,
-          0.1 + Math.sin(t * 0.6) * 0.015 * balanco,
-        );
-        plaqueta.position.y = 0.7 + Math.sin(t * 0.9) * 0.1 * balanco;
-        vidros.forEach(({ m, y, f }) => {
-          m.position.y = y + Math.sin(t * 0.6 + f) * 0.18 * balanco;
-          m.rotation.y = Math.sin(t * 0.4 + f) * 0.12 * balanco;
+      // Anel gira; emblema balança suave; tudo acompanha o mouse.
+      texAnel.offset.x = (t * 0.03 * mov) % 1;
+      anel.rotation.y = t * 0.25 * mov;
+      atual.x += (alvo.x - atual.x) * 0.05;
+      atual.y += (alvo.y - atual.y) * 0.05;
+      mundo.rotation.y = atual.x * 0.12;
+      mundo.rotation.x = atual.y * 0.08;
+      emblema.rotation.y = Math.sin(t * 0.45) * 0.35 * mov + atual.x * 0.25;
+      emblema.rotation.x = atual.y * 0.08;
+      emblema.position.y = yBase + Math.sin(t * 0.9) * 0.08 * mov;
+      vidros.forEach(({ m, y, f }) => {
+        m.position.y = y + Math.sin(t * 0.6 + f) * 0.18 * mov;
+        m.rotation.y = Math.sin(t * 0.4 + f) * 0.12 * mov;
+      });
+
+      renderer.render(cena, camera);
+      if (quadro++ === 1) setPronta(true);
+      if (!reduzir || quadro < 3) id = requestAnimationFrame(render);
+    }
+    let id = requestAnimationFrame(render);
+
+    function visibilidade() {
+      cancelAnimationFrame(id);
+      if (document.visibilityState === "visible") id = requestAnimationFrame(render);
+    }
+    document.addEventListener("visibilitychange", visibilidade);
+
+    return () => {
+      cancelAnimationFrame(id);
+      observador.disconnect();
+      window.removeEventListener("pointermove", aoMover);
+      document.removeEventListener("visibilitychange", visibilidade);
+      cena.traverse((o) => {
+        const m = o as THREE.Mesh;
+        m.geometry?.dispose();
+        const mats = Array.isArray(m.material) ? m.material : m.material ? [m.material] : [];
+        mats.forEach((mat) => {
+          (mat as THREE.MeshBasicMaterial).map?.dispose();
+          mat.dispose();
         });
-        barras.forEach((b, i) => (b.rotation.y = -0.35 + Math.sin(t * 0.3 + i) * 0.03 * balanco));
-
-        renderer.render(cena, camera);
-        if (quadro++ === 1) setPronta(true);
-        if (!reduzir || quadro < 3) id = requestAnimationFrame(render);
-      }
-      let id = requestAnimationFrame(render);
-
-      // Pausa quando a aba fica oculta.
-      function visibilidade() {
-        cancelAnimationFrame(id);
-        if (document.visibilityState === "visible") id = requestAnimationFrame(render);
-      }
-      document.addEventListener("visibilitychange", visibilidade);
-
-      parar = () => {
-        cancelAnimationFrame(id);
-        observador.disconnect();
-        window.removeEventListener("pointermove", aoMover);
-        document.removeEventListener("visibilitychange", visibilidade);
-        cena.traverse((o) => {
-          const m = o as THREE.Mesh;
-          m.geometry?.dispose();
-          const mats = Array.isArray(m.material) ? m.material : m.material ? [m.material] : [];
-          mats.forEach((mat) => mat.dispose());
-        });
-        textura.dispose();
-        cena.environment?.dispose();
-        pmrem.dispose();
-        renderer.dispose();
-        renderer.domElement.remove();
-      };
-    })();
-
-    return () => parar();
+      });
+      cena.environment?.dispose();
+      pmrem.dispose();
+      renderer.dispose();
+      renderer.domElement.remove();
+    };
   }, []);
 
   return (
     <div ref={caixa} aria-hidden className="absolute inset-0">
-      {/* Enquanto o 3D carrega (ou sem WebGL), um brilho suave no lugar da plaqueta. */}
-      {!pronta && <div className="absolute top-[30%] left-[18%] h-48 w-80 -rotate-6 rounded-2xl bg-white/10 blur-sm" />}
+      {/* Enquanto o 3D carrega, um brilho suave no lugar do emblema. */}
+      {!pronta && <div className="absolute top-[22%] left-[30%] size-56 rounded-full bg-white/10 blur-2xl" />}
     </div>
   );
 }
