@@ -136,10 +136,10 @@ export function Titulo({
   migalha?: ReactNode;
 }) {
   return (
-    <div className="mb-7 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+    <div className="mb-7 flex flex-wrap items-end justify-between gap-x-6 gap-y-4 md:[@media(max-height:760px)]:mb-5">
       <div className="min-w-0">
         {migalha && <p className="mb-1.5 text-[13px] text-suave">{migalha}</p>}
-        <h1 className="text-[1.75rem] leading-tight font-bold tracking-tight text-balance sm:text-3xl">{children}</h1>
+        <h1 className="text-[1.75rem] leading-tight font-bold tracking-tight text-balance sm:text-3xl md:[@media(max-height:760px)]:text-[1.75rem]">{children}</h1>
         {subtitulo && <p className="mt-1.5 text-[15px] text-suave">{subtitulo}</p>}
       </div>
       {acao && <div className="flex flex-wrap gap-2.5 max-sm:w-full max-sm:*:flex-1">{acao}</div>}

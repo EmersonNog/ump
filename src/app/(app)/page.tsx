@@ -110,7 +110,7 @@ export default async function PaginaInicio({ searchParams }: PageProps<"/">) {
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
         {/* Destaque: situação do membro */}
-        <section aria-label="Resumo" className="painel-marca rounded-[14px] p-5 text-white sm:px-7 sm:py-6.5">
+        <section aria-label="Resumo" className="painel-marca rounded-[14px] p-5 text-white sm:px-7 sm:py-6.5 md:[@media(max-height:760px)]:py-5">
           <span aria-hidden className="marca-anel absolute -right-16 -bottom-24 -z-10 size-72 text-white/[0.08]" />
 
           {totalAberto > 0 ? (

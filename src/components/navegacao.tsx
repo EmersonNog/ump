@@ -54,10 +54,11 @@ function ativo(pathname: string, href: string) {
 const sem = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 const itemBase =
-  "flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] leading-5 transition-colors recolhido:justify-center recolhido:px-0";
+  "flex w-full items-center gap-3 rounded-[10px] px-3 py-2 text-[15px] leading-5 transition-colors [@media(max-height:760px)]:py-1.5 [@media(max-height:760px)]:text-sm recolhido:justify-center recolhido:px-0";
 const itemNormal = "text-texto/90 hover:bg-apagado hover:text-texto";
 const itemAtivo = "bg-laranja-50 font-semibold text-laranja-800 dark:bg-laranja-950/50 dark:text-laranja-300";
 const textoItem = "min-w-0 flex-1 truncate text-left recolhido:sr-only";
+const iconeRodape = "grid size-9 shrink-0 place-items-center rounded-[10px] text-suave transition hover:bg-apagado hover:text-texto";
 
 /** Menu lateral do computador, no padrão do Patrial: busca de telas, grupos, tema, recolher, usuário e sair. */
 export function MenuLateral({
@@ -137,9 +138,9 @@ export function MenuLateral({
   };
 
   return (
-    <aside className="sticky top-0 hidden h-dvh w-68 shrink-0 flex-col border-r border-borda bg-superficie px-3.5 py-5 transition-[width] md:flex recolhido:w-20 recolhido:px-3">
-      <Link href="/" className="mb-4 flex items-center gap-2.5 px-2 recolhido:justify-center recolhido:px-0" aria-label="UMP Jóquei, início">
-        <LogoUmp className="h-10" />
+    <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-borda bg-superficie px-3 py-4 transition-[width] md:flex [@media(max-height:760px)]:py-3 recolhido:w-[4.5rem] recolhido:px-2.5">
+      <Link href="/" className="mb-3 flex items-center gap-2.5 px-2 [@media(max-height:760px)]:mb-2 recolhido:justify-center recolhido:px-0" aria-label="UMP Jóquei, início">
+        <LogoUmp className="h-9 [@media(max-height:760px)]:h-8" />
         <span className="leading-tight recolhido:sr-only">
           <span className="block text-base font-bold">UMP Jóquei</span>
           <span className="block text-xs text-suave">{admin ? "Diretoria" : "Mocidade"}</span>
@@ -148,7 +149,7 @@ export function MenuLateral({
 
       <form
         role="search"
-        className="relative mb-3 recolhido:hidden"
+        className="relative mb-2.5 recolhido:hidden"
         onSubmit={(e) => {
           e.preventDefault();
           if (achados[0]) {
@@ -166,7 +167,7 @@ export function MenuLateral({
           onKeyDown={(e) => e.key === "Escape" && setBusca("")}
           placeholder="Buscar tela"
           aria-label="Buscar tela"
-          className="h-10 w-full rounded-[10px] border border-borda bg-superficie pr-14 pl-9 text-sm outline-none placeholder:text-suave focus:border-laranja-500 focus:ring-2 focus:ring-laranja-500/30 focus-visible:outline-none"
+          className="h-9 w-full rounded-[10px] border border-borda bg-superficie pr-14 pl-9 text-sm outline-none placeholder:text-suave focus:border-laranja-500 focus:ring-2 focus:ring-laranja-500/30 focus-visible:outline-none"
         />
         <kbd className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 rounded-md border border-borda px-1.5 font-sans text-[11px] text-suave">
           Ctrl K
@@ -176,37 +177,32 @@ export function MenuLateral({
       <nav aria-label="Principal" className="-mx-1 flex-1 overflow-y-auto px-1">
         {filtro ? (
           achados.length ? (
-            <ul className="space-y-1">{achados.map(link)}</ul>
+            <ul className="space-y-0.5">{achados.map(link)}</ul>
           ) : (
             <p className="px-3 py-2 text-sm text-suave">Nenhuma tela encontrada.</p>
           )
         ) : (
           <>
-            <ul className="space-y-1">{membro.map(link)}</ul>
+            <ul className="space-y-0.5">{membro.map(link)}</ul>
             {diretoria.length > 0 && (
               <>
-                <p className="px-3 pt-5 pb-1.5 text-xs font-medium tracking-wide text-suave uppercase recolhido:hidden">Diretoria</p>
+                <p className="px-3 pt-4 pb-1 text-xs font-medium tracking-wide text-suave uppercase [@media(max-height:760px)]:pt-2.5 recolhido:hidden">Diretoria</p>
                 <div className="mx-3 my-4 hidden border-t border-borda recolhido:block" />
-                <ul className="space-y-1">{diretoria.map(link)}</ul>
+                <ul className="space-y-0.5">{diretoria.map(link)}</ul>
               </>
             )}
           </>
         )}
       </nav>
 
-      <div className="mt-3 space-y-1 border-t border-borda pt-3">
-        <ItemTema className={cx(itemBase, itemNormal)} classeTexto={textoItem} />
-        <button type="button" onClick={alternarMenu} className={cx(itemBase, itemNormal)} title="Recolher ou expandir o menu">
-          <PanelLeftClose className="size-[19px] shrink-0 recolhido:hidden" aria-hidden />
-          <PanelLeftOpen className="hidden size-[19px] shrink-0 recolhido:block" aria-hidden />
-          <span className={textoItem}>Recolher menu</span>
-        </button>
+      {/* Rodapé compacto: usuário e, ao lado, tema / recolher / sair como ícones (cabe em telas baixas). */}
+      <div className="mt-2 flex items-center gap-0.5 border-t border-borda pt-2 recolhido:flex-col">
         <Link
           href="/perfil"
           title={nome}
-          className="flex items-center gap-3 rounded-xl px-2 py-2 transition hover:bg-apagado recolhido:justify-center recolhido:px-0"
+          className="flex min-w-0 flex-1 items-center gap-2.5 rounded-[10px] px-1.5 py-1.5 transition hover:bg-apagado recolhido:flex-none recolhido:px-1"
         >
-          <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-azul-50 text-[13px] font-bold text-azul-700 dark:bg-azul-950 dark:text-azul-300">
+          <span className="grid size-8 shrink-0 place-items-center rounded-[9px] bg-azul-50 text-[13px] font-bold text-azul-700 dark:bg-azul-950 dark:text-azul-300">
             {iniciais}
           </span>
           <span className="min-w-0 leading-tight recolhido:sr-only">
@@ -214,10 +210,20 @@ export function MenuLateral({
             <span className="block truncate text-xs text-suave">{detalhe}</span>
           </span>
         </Link>
+        <ItemTema className={iconeRodape} classeTexto="sr-only" />
+        <button type="button" onClick={alternarMenu} className={iconeRodape} title="Recolher ou expandir o menu">
+          <PanelLeftClose className="size-[19px] recolhido:hidden" aria-hidden />
+          <PanelLeftOpen className="hidden size-[19px] recolhido:block" aria-hidden />
+          <span className="sr-only">Recolher menu</span>
+        </button>
         <form action={sair}>
-          <button type="submit" className={cx(itemBase, "text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40")} title="Sair">
-            <LogOut className="size-[19px] shrink-0" aria-hidden />
-            <span className={textoItem}>Sair</span>
+          <button
+            type="submit"
+            className={cx(iconeRodape, "text-red-700 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950/40")}
+            title="Sair"
+          >
+            <LogOut className="size-[19px]" aria-hidden />
+            <span className="sr-only">Sair</span>
           </button>
         </form>
       </div>

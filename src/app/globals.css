@@ -214,16 +214,11 @@ body {
     accent-color: var(--color-laranja-500);
     scrollbar-color: color-mix(in oklab, var(--suave) 45%, transparent) transparent;
   }
-  /* No computador a tela tem mais espaço: tudo (texto e espaçamentos em rem) cresce junto.
-     Media queries usam o tamanho padrão do navegador, então os breakpoints não mudam. O celular fica como está. */
-  @media (min-width: 1024px) {
+  /* Tamanho padrão (16px) no celular e em notebooks. Só cresce em monitores grandes e altos, onde sobra espaço
+     nos dois sentidos; assim telas baixas (ex.: notebook com zoom de 125% no Windows) não precisam rolar. */
+  @media (min-width: 1600px) and (min-height: 900px) {
     html {
       font-size: 112.5%;
-    }
-  }
-  @media (min-width: 1536px) {
-    html {
-      font-size: 125%;
     }
   }
 }

@@ -33,7 +33,7 @@ export default async function LayoutApp({ children }: { children: ReactNode }) {
             <BotaoTema />
           </div>
         </header>
-        <main className="mx-auto w-full max-w-6xl px-4 pt-6 pb-28 md:px-9 md:pt-8 md:pb-12">{children}</main>
+        <main className="mx-auto w-full max-w-6xl px-4 pt-6 pb-28 md:px-9 md:pt-8 md:pb-12 md:[@media(max-height:760px)]:pt-5 md:[@media(max-height:760px)]:pb-8">{children}</main>
       </div>
 
       <BarraInferior admin={admin} pendentes={pendentes} />
