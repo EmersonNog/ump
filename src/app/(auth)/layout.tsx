@@ -7,8 +7,8 @@ export default function LayoutAuth({ children }: { children: ReactNode }) {
   return (
     <div className="grid min-h-dvh md:grid-cols-2">
       {/* Painel da marca (computador) */}
-      <section className="painel-marca painel-login hidden flex-col justify-between p-10 lg:p-12 md:flex">
-        {/* Fundo: brilho e faixa diagonal; a cena 3D (plaqueta, vidros e barras) fica por cima, atrás do texto. */}
+      <section className="painel-marca painel-login hidden flex-col p-10 lg:p-12 md:flex">
+        {/* Fundo: brilho e faixa diagonal; a cena 3D (emblema e vidros) fica por cima, atrás do logo. */}
         <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
           <span className="absolute -inset-x-10 bottom-24 h-44 -skew-y-6 bg-white/[0.04]" />
         </div>
@@ -16,12 +16,13 @@ export default function LayoutAuth({ children }: { children: ReactNode }) {
           <Painel3D />
         </div>
 
-        <div className="flex items-center gap-4">
-          <LogoUmp className="h-20" sobreEscuro />
-          <span className="text-2xl font-bold tracking-tight">UMP Jóquei</span>
+        <div className="flex items-center gap-3">
+          <LogoUmp className="h-12" sobreEscuro />
+          <span className="leading-tight">
+            <span className="block text-lg font-bold">UMP Jóquei</span>
+            <span className="block text-xs text-[#c9ccff]">União de Mocidade Presbiteriana</span>
+          </span>
         </div>
-
-        <h2 className="max-w-md text-3xl leading-tight font-bold tracking-tight">Mensalidades e eventos, do Pix à conferência.</h2>
       </section>
 
       {/* Formulário */}

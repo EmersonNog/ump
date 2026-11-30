@@ -201,9 +201,10 @@ export function CenaLogin() {
       camera.aspect = w / h;
       camera.position.z = 15 / Math.min(1, camera.aspect * 1.25);
       camera.updateProjectionMatrix();
-      const k = Math.min(1, Math.max(0.6, h / 860));
-      escala = 0.5 * k;
-      yBase = 0.6 + (1 - k) * 1.2; // sem colar no logo do topo nem no título
+      // Sem texto embaixo: o emblema ocupa o painel, centralizado um pouco abaixo do logo do topo.
+      const k = Math.min(1, Math.max(0.75, h / 860));
+      escala = 0.62 * k;
+      yBase = -0.25;
     }
     const observador = new ResizeObserver(ajustar);
     observador.observe(el);
