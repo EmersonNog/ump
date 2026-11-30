@@ -24,12 +24,7 @@ export default function LayoutAuth({ children }: { children: ReactNode }) {
           </span>
         </div>
 
-        <div className="max-w-md">
-          <h2 className="text-3xl leading-tight font-bold tracking-tight">Mensalidades e eventos, do Pix à conferência.</h2>
-          <p className="mt-3 text-[15px] leading-relaxed text-[#c9ccff]">
-            Pague com Pix, envie o comprovante e confirme presença nas programações, tudo no mesmo lugar.
-          </p>
-        </div>
+        <h2 className="max-w-md text-3xl leading-tight font-bold tracking-tight">Mensalidades e eventos, do Pix à conferência.</h2>
       </section>
 
       {/* Formulário */}

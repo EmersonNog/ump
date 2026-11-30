@@ -1,7 +1,8 @@
 """Modela o emblema da UMP em 3D no Blender e exporta `public/marca/emblema-ump.glb` (usado no login).
 
-Parte do contorno traçado da arte oficial (`scripts/emblema-contorno.json`, 10 unidades de altura) e monta uma
-insígnia esmaltada: base branca com borda prateada, traços azuis em relevo nas duas faces e chamas vermelhas.
+Parte do contorno traçado da arte oficial (`scripts/emblema-contorno.json`, 10 unidades de altura, com os anéis
+dos frisos já calculados) e monta uma insígnia de esmalte duro: chapa de prata, esmalte branco, azul e vermelho,
+e frisos de prata em relevo contornando cada cor.
 
 Uso:  blender -b -P scripts/emblema-blender.py [-- --previa caminho.png]
 """
@@ -48,12 +49,12 @@ def srgb(h):
     return tuple(canal(int(h[i : i + 2], 16)) for i in (1, 3, 5))
 
 
-def peca(nome, contornos, meia_espessura, chanfro, z, face, lateral):
-    """Curva 2D preenchida (contorno + furos) → extrusão com chanfro arredondado → malha."""
+def peca(nome, contornos, z_de, z_ate, chanfro, mat):
+    """Curva 2D preenchida (contorno + furos) extrudada de `z_de` a `z_ate`, com chanfro arredondado → malha."""
     curva = bpy.data.curves.new(nome, "CURVE")
     curva.dimensions = "2D"
     curva.fill_mode = "BOTH"
-    curva.extrude = meia_espessura
+    curva.extrude = max(0.0, (z_ate - z_de) / 2 - chanfro)
     curva.bevel_depth = chanfro
     curva.bevel_resolution = 4
     for forma in contornos:
@@ -65,22 +66,19 @@ def peca(nome, contornos, meia_espessura, chanfro, z, face, lateral):
             s.use_cyclic_u = True
     obj = bpy.data.objects.new(nome, curva)
     bpy.context.collection.objects.link(obj)
-    obj.location.z = z
+    obj.location.z = (z_de + z_ate) / 2
     bpy.context.view_layer.objects.active = obj
     obj.select_set(True)
     bpy.ops.object.convert(target="MESH")
     obj = bpy.context.active_object
     obj.select_set(False)
+    obj.data.materials.append(mat)
 
-    # Material: face (frente/verso) e lateral (paredes e chanfro).
-    obj.data.materials.append(face)
-    obj.data.materials.append(lateral)
     bm = bmesh.new()
     bm.from_mesh(obj.data)
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
     for f in bm.faces:
-        f.material_index = 0 if abs(f.normal.z) > 0.92 else 1
-        f.smooth = abs(f.normal.z) <= 0.92
+        f.smooth = abs(f.normal.z) <= 0.92  # faces planas retas; paredes e chanfros suaves
     bm.to_mesh(obj.data)
     bm.free()
     mod = obj.modifiers.new("normais", "WEIGHTED_NORMAL")
@@ -89,18 +87,26 @@ def peca(nome, contornos, meia_espessura, chanfro, z, face, lateral):
 
 
 def montar():
-    dados = json.loads(CONTORNO.read_text(encoding="utf-8"))
-    branco = material("esmalte-branco", srgb("#f6f7fc"), aspereza=0.32, verniz=1)
-    azul = material("esmalte-azul", srgb("#0052a0"), aspereza=0.28, verniz=1)
-    vermelho = material("esmalte-vermelho", srgb("#e0000d"), aspereza=0.28, verniz=1)
-    vermelho_lado = material("vermelho-lateral", srgb("#b4000b"), aspereza=0.35)
-    prata = material("prata", srgb("#dfe3ee"), metal=1, aspereza=0.22)
+    """Insígnia de esmalte duro: chapa de prata, esmalte branco/azul/vermelho e frisos de prata em relevo
+    contornando cada cor (os anéis dos frisos já vêm traçados em `emblema-contorno.json`)."""
+    d = json.loads(CONTORNO.read_text(encoding="utf-8"))
+    branco = material("esmalte-branco", srgb("#f6f7fc"), aspereza=0.18, verniz=1)
+    azul = material("esmalte-azul", srgb("#0052a0"), aspereza=0.18, verniz=1)
+    vermelho = material("esmalte-vermelho", srgb("#e0000d"), aspereza=0.18, verniz=1)
+    prata = material("prata", srgb("#e4e7ef"), metal=1, aspereza=0.16)
 
     pecas = [
-        peca("base", dados["base"], 0.1, 0.035, 0, branco, prata),
-        peca("tracos-frente", dados["azul"], 0.03, 0.03, 0.15, azul, prata),
-        peca("tracos-verso", dados["azul"], 0.03, 0.03, -0.15, azul, prata),
-        peca("chamas", dados["vermelho"], 0.14, 0.045, 0, vermelho, vermelho_lado),
+        # Chapa de prata (verso liso) e chapa das chamas.
+        peca("chapa", d["base"], -0.16, 0.04, 0.03, prata),
+        peca("chapa-chamas", d["chama_cheia"], -0.16, 0.04, 0.03, prata),
+        # Esmalte depositado (um pouco abaixo dos frisos).
+        peca("esmalte-branco", d["branco"], 0.0, 0.09, 0, branco),
+        peca("esmalte-azul", d["azul"], 0.0, 0.11, 0, azul),
+        peca("esmalte-vermelho", d["vermelho"], 0.0, 0.11, 0, vermelho),
+        # Frisos de prata em relevo.
+        peca("borda", d["borda"], 0.0, 0.13, 0.02, prata),
+        peca("friso-azul", d["friso_azul"], 0.0, 0.14, 0.012, prata),
+        peca("friso-vermelho", d["friso_vermelho"], 0.0, 0.14, 0.012, prata),
     ]
     raiz = bpy.data.objects.new("emblema-ump", None)
     bpy.context.collection.objects.link(raiz)
@@ -125,26 +131,31 @@ def exportar():
 
 
 def previa(caminho):
-    """Render rápido (Eevee) para conferir o modelo."""
+    """Render fotográfico (Cycles) em três quartos, com luz de estúdio, para conferir o modelo."""
     cena = bpy.context.scene
     cam = bpy.data.objects.new("camera", bpy.data.cameras.new("camera"))
     cena.collection.objects.link(cam)
-    cam.location = (3.5, -16, 1.5)
-    cam.rotation_euler = (math.radians(85), 0, math.radians(12))
+    cam.location = (5.5, -15, 2.5)
+    cam.rotation_euler = (Vector((0, 0, 0.3)) - cam.location).to_track_quat("-Z", "Y").to_euler()
+    cam.data.lens = 45
     cena.camera = cam
-    for nome, pos, forca in [("chave", (-6, -8, 8), 900), ("recorte", (6, 4, -2), 500)]:
+    for nome, pos, forca, tam in [("chave", (-7, -9, 9), 1400, 5), ("recorte", (7, 6, 3), 900, 4), ("preenche", (8, -8, -3), 250, 8)]:
         luz = bpy.data.objects.new(nome, bpy.data.lights.new(nome, "AREA"))
         luz.data.energy = forca
-        luz.data.size = 6
+        luz.data.size = tam
         luz.location = pos
         luz.rotation_euler = (Vector((0, 0, 0)) - Vector(pos)).to_track_quat("-Z", "Y").to_euler()
         cena.collection.objects.link(luz)
     mundo = bpy.data.worlds.new("mundo")
     mundo.use_nodes = True
-    mundo.node_tree.nodes["Background"].inputs["Color"].default_value = (0.0, 0.03, 0.35, 1)
+    mundo.node_tree.nodes["Background"].inputs["Color"].default_value = (0.0, 0.025, 0.3, 1)
+    mundo.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.6
     cena.world = mundo
-    cena.render.engine = "BLENDER_EEVEE_NEXT" if "BLENDER_EEVEE_NEXT" in {e.identifier for e in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items} else "BLENDER_EEVEE"
-    cena.render.resolution_x, cena.render.resolution_y = 600, 900
+    cena.render.engine = "CYCLES"
+    cena.cycles.samples = 96
+    cena.cycles.use_denoising = True
+    cena.view_settings.view_transform = "AgX"
+    cena.render.resolution_x, cena.render.resolution_y = 700, 1000
     cena.render.filepath = str(caminho)
     bpy.ops.render.render(write_still=True)
 
