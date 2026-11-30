@@ -16,12 +16,9 @@ export default function LayoutAuth({ children }: { children: ReactNode }) {
           <Painel3D />
         </div>
 
-        <div className="flex items-center gap-3">
-          <LogoUmp className="h-12" sobreEscuro />
-          <span className="leading-tight">
-            <span className="block text-lg font-bold">UMP Jóquei</span>
-            <span className="block text-xs text-[#c9ccff]">União de Mocidade Presbiteriana</span>
-          </span>
+        <div className="flex items-center gap-4">
+          <LogoUmp className="h-20" sobreEscuro />
+          <span className="text-2xl font-bold tracking-tight">UMP Jóquei</span>
         </div>
 
         <h2 className="max-w-md text-3xl leading-tight font-bold tracking-tight">Mensalidades e eventos, do Pix à conferência.</h2>

@@ -203,7 +203,7 @@ export function CenaLogin() {
       camera.updateProjectionMatrix();
       const k = Math.min(1, Math.max(0.6, h / 860));
       escala = 0.5 * k;
-      yBase = 0.75 + (1 - k) * 2;
+      yBase = 0.6 + (1 - k) * 1.2; // sem colar no logo do topo nem no título
     }
     const observador = new ResizeObserver(ajustar);
     observador.observe(el);
