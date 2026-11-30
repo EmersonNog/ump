@@ -40,7 +40,7 @@ export default function LayoutAuth({ children }: { children: ReactNode }) {
 
         <footer className="mx-auto w-full max-w-sm text-center">
           <figure>
-            <blockquote className="text-[13px] leading-relaxed text-suave italic">
+            <blockquote className="text-[13px] leading-relaxed text-balance text-suave italic">
               “Ninguém despreze a tua mocidade; pelo contrário, torna-te padrão dos fiéis.”
             </blockquote>
             <figcaption className="mt-1 text-xs font-semibold text-texto/70">1 Timóteo 4.12</figcaption>
