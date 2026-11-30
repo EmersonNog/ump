@@ -2,8 +2,11 @@
 
 /* Variante dark: controlada pelo atributo data-tema (botão no app), não só pelo sistema. */
 @custom-variant dark (&:where([data-tema="escuro"], [data-tema="escuro"] *));
+/* Menu lateral recolhido (preferência salva; aplicada antes da pintura em lib/tema.ts). */
+@custom-variant recolhido (&:where([data-menu="recolhido"], [data-menu="recolhido"] *));
 
-/* Identidade UMP Jóquei: laranja vibrante + azul royal + branco, tipografia geométrica em caixa alta. */
+/* Identidade UMP Jóquei (laranja + azul royal + marinho) sobre o padrão visual do Patrial:
+   neutros azulados, cartões brancos com borda fina, cantos de 8–14px e fonte do sistema. */
 @theme {
   --color-laranja-50: #fff4eb;
   --color-laranja-100: #ffe5d1;
@@ -31,9 +34,9 @@
 
   --color-pessego: #f1a460;
 
-  /* Interface em Hanken Grotesk; Montserrat (letra dos cartazes) reservada para títulos e valores. */
-  --font-sans: var(--font-hanken), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-montserrat), var(--font-hanken), ui-sans-serif, sans-serif;
+  /* Fonte do sistema (Segoe UI no Windows, SF no Apple, Roboto no Android), como no Patrial. */
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: var(--font-sans);
 
   --animate-entrar: entrar 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   @keyframes entrar {
@@ -85,25 +88,28 @@
   --color-texto: var(--texto);
   --color-suave: var(--suave);
   --color-borda: var(--borda);
+  --color-apagado: var(--apagado);
 }
 
-/* Neutros frios (puxados do azul da marca), não creme: o laranja e o azul é que carregam a identidade. */
 :root {
-  --fundo: #f4f5f8;
+  --fundo: #f4f5fb;
   --superficie: #ffffff;
-  --texto: #0b1033;
-  --suave: #555b78;
-  --borda: #e2e4ec;
+  --texto: #161a33;
+  --suave: #565c7a;
+  --borda: #dcdff0;
+  /* Fundo de controles segmentados, trilhos e áreas "apagadas". */
+  --apagado: #eceefa;
   color-scheme: light;
 }
 
 /* Tema escuro escolhido no app (ou "Automático", seguindo o sistema): <html data-tema="escuro">. */
 [data-tema="escuro"] {
-  --fundo: #060a22;
-  --superficie: #0e1436;
-  --texto: #f2f0fa;
-  --suave: #9da3c7;
-  --borda: #1e2650;
+  --fundo: #0c0e1e;
+  --superficie: #14172e;
+  --texto: #e4e6f5;
+  --suave: #a2a7c7;
+  --borda: #2a2f55;
+  --apagado: #1d2140;
   color-scheme: dark;
 }
 
@@ -124,23 +130,53 @@ body {
   mask: url("/icons/anel.svg") center / contain no-repeat;
 }
 
-/* Gradiente suave (pastel) inspirado nos cartazes: pêssego, laranja claro e azul claro. */
-.malha-suave {
+/* Painel da marca (login, destaques): azul royal → marinho com um brilho laranja, como o painel do Patrial. */
+.painel-marca {
   position: relative;
   isolation: isolate;
   overflow: hidden;
+  color: #fff;
   background:
-    radial-gradient(55% 80% at 100% 0%, var(--color-azul-100) 0%, transparent 70%),
-    radial-gradient(60% 80% at 0% 100%, color-mix(in oklab, var(--color-pessego) 35%, transparent) 0%, transparent 70%),
-    radial-gradient(70% 90% at 15% 10%, var(--color-laranja-100) 0%, transparent 75%),
-    var(--superficie);
+    radial-gradient(60% 55% at 85% 0%, rgb(255 102 0 / 0.38), transparent 62%),
+    radial-gradient(70% 55% at 20% 15%, #2a4bff 0%, transparent 60%),
+    linear-gradient(160deg, var(--color-azul-600) 0%, #0a1a8f 55%, #0b1033 100%);
 }
 
-[data-tema="escuro"] .malha-suave {
-  background:
-    radial-gradient(55% 80% at 100% 0%, color-mix(in oklab, var(--color-azul-700) 45%, transparent) 0%, transparent 70%),
-    radial-gradient(60% 80% at 0% 100%, color-mix(in oklab, var(--color-laranja-800) 35%, transparent) 0%, transparent 70%),
-    var(--superficie);
+/* Placas de "vidro" decorativas sobre o painel da marca. */
+.vidro {
+  border: 1px solid rgb(255 255 255 / 0.16);
+  background: rgb(255 255 255 / 0.06);
+}
+
+/* Carteirinha metálica do login: brilho que atravessa a superfície e leve flutuação. */
+@keyframes brilho-metal {
+  0%,
+  55% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(120%);
+  }
+}
+@keyframes flutuar {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+@keyframes encher-mes {
+  from {
+    background: #d6d9e4;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .carteirinha,
+  .carteirinha * {
+    animation: none !important;
+  }
 }
 
 /* Áreas seguras (notch / barra de gestos) quando instalado. */

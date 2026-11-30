@@ -3,7 +3,9 @@
 export type PreferenciaTema = "claro" | "escuro" | "sistema";
 
 export const CHAVE_TEMA = "ump:tema";
-const COR_BARRA = { claro: "#f4f5f8", escuro: "#060a22" } as const;
+/** Menu lateral recolhido no computador ("1"). Aplicado antes da pintura para não "pular". */
+export const CHAVE_MENU = "ump:menu-recolhido";
+const COR_BARRA = { claro: "#f4f5fb", escuro: "#0c0e1e" } as const;
 
 /**
  * Roda no <head> antes da primeira pintura (sem "piscar" o tema errado).
@@ -13,7 +15,8 @@ export const SCRIPT_TEMA = `(function(){try{
 var k=${JSON.stringify(CHAVE_TEMA)},c=${JSON.stringify(COR_BARRA)},m=matchMedia("(prefers-color-scheme: dark)");
 function a(){var p=localStorage.getItem(k)||"claro";var t=p==="sistema"?(m.matches?"escuro":"claro"):p==="escuro"?"escuro":"claro";
 document.documentElement.setAttribute("data-tema",t);
-document.querySelectorAll('meta[name="theme-color"]').forEach(function(e){e.setAttribute("content",c[t])});}
+document.querySelectorAll('meta[name="theme-color"]').forEach(function(e){e.setAttribute("content",c[t])});
+if(localStorage.getItem(${JSON.stringify(CHAVE_MENU)})==="1")document.documentElement.setAttribute("data-menu","recolhido");else document.documentElement.removeAttribute("data-menu");}
 a();m.addEventListener("change",a);window.__aplicarTema=a;
 }catch(e){}})();`;
 

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { cx } from "@/components/ui";
+import { cx, segmentos } from "@/components/ui";
 
 const ABAS = [
   { href: "/admin", rotulo: "Comprovantes" },
@@ -14,20 +14,13 @@ const ABAS = [
 export function AbasAdmin() {
   const pathname = usePathname();
   return (
-    <nav aria-label="Administração" className="-mx-4 mb-8 overflow-x-auto px-4 [scrollbar-width:none]">
-      <ul className="flex min-w-max gap-6 border-b border-borda">
+    <nav aria-label="Administração" className="mb-6 md:hidden">
+      <ul className={cx(segmentos.grupo, "w-full")}>
         {ABAS.map(({ href, rotulo }) => {
           const ativa = href === "/admin" ? pathname === "/admin" || pathname.startsWith("/admin/pagamentos") : pathname.startsWith(href);
           return (
-            <li key={href}>
-              <Link
-                href={href}
-                aria-current={ativa ? "page" : undefined}
-                className={cx(
-                  "-mb-px inline-flex h-11 items-center border-b-2 text-sm font-medium whitespace-nowrap transition",
-                  ativa ? "border-laranja-500 text-texto" : "border-transparent text-suave hover:text-texto",
-                )}
-              >
+            <li key={href} className="shrink-0">
+              <Link href={href} aria-current={ativa ? "page" : undefined} className={cx(segmentos.item, ativa && segmentos.ativo)}>
                 {rotulo}
               </Link>
             </li>

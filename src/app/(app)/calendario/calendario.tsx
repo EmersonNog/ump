@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type TouchEvent } from "react";
-import { cx } from "@/components/ui";
+import { Bloco, cx } from "@/components/ui";
 import { CartaoEvento, FormEvento, type EventoAgenda } from "./evento";
 
 export type { EventoAgenda };
@@ -121,11 +121,15 @@ export function Calendario({
   const doDia = porDia.get(dia) ?? [];
   const proximos = eventos.filter((e) => e.data > dia && e.data >= hoje).slice(0, 3);
 
+  const botaoPequeno =
+    "inline-flex h-8 items-center justify-center rounded-lg border border-borda bg-superficie text-sm font-semibold text-texto transition hover:bg-apagado";
+
   return (
-    <div className="grid gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-start">
-      <section
+    <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-start">
+      <div
         aria-label="Calendário"
-        className="rounded-2xl border border-borda bg-superficie p-4 sm:p-5 md:sticky md:top-24"
+        role="region"
+        className="md:sticky md:top-24"
         onTouchStart={(e) => (toqueX.current = e.touches[0].clientX)}
         onTouchEnd={aoSoltar}
         onKeyDown={(e) => {
@@ -133,155 +137,159 @@ export function Calendario({
           if (e.key === "ArrowRight") irPara(somarMes(mes, 1));
         }}
       >
-        <div className="flex items-center gap-2">
-          <h2 className="min-w-0 flex-1 font-display text-xl font-bold tracking-tight" aria-live="polite">
-            {capitalizar(nomeMesAno.format(dataUTC(`${mes}-01`)))}
-          </h2>
-          {mes !== hoje.slice(0, 7) && (
-            <button
-              type="button"
-              onClick={() => irPara(hoje.slice(0, 7))}
-              className="h-9 rounded-full border border-borda px-3.5 text-sm font-semibold text-azul-700 transition hover:bg-fundo dark:text-azul-300"
-            >
-              Hoje
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => irPara(somarMes(mes, -1))}
-            aria-label="Mês anterior"
-            className="grid size-9 place-items-center rounded-full text-suave transition hover:bg-fundo hover:text-texto"
-          >
-            <ChevronLeft className="size-5" aria-hidden />
-          </button>
-          <button
-            type="button"
-            onClick={() => irPara(somarMes(mes, 1))}
-            aria-label="Próximo mês"
-            className="grid size-9 place-items-center rounded-full text-suave transition hover:bg-fundo hover:text-texto"
-          >
-            <ChevronRight className="size-5" aria-hidden />
-          </button>
-        </div>
-
-        <div
-          key={mes}
-          className={cx("mt-4", direcao === 1 && "animate-mes-proximo", direcao === -1 && "animate-mes-anterior", "motion-reduce:animate-none")}
+        <Bloco
+          titulo={<span aria-live="polite">{capitalizar(nomeMesAno.format(dataUTC(`${mes}-01`)))}</span>}
+          acao={
+            <div className="flex items-center gap-1.5">
+              {mes !== hoje.slice(0, 7) && (
+                <button type="button" onClick={() => irPara(hoje.slice(0, 7))} className={cx(botaoPequeno, "px-3")}>
+                  Hoje
+                </button>
+              )}
+              <button type="button" onClick={() => irPara(somarMes(mes, -1))} aria-label="Mês anterior" className={cx(botaoPequeno, "w-8")}>
+                <ChevronLeft className="size-4" aria-hidden />
+              </button>
+              <button type="button" onClick={() => irPara(somarMes(mes, 1))} aria-label="Próximo mês" className={cx(botaoPequeno, "w-8")}>
+                <ChevronRight className="size-4" aria-hidden />
+              </button>
+            </div>
+          }
         >
-          <div className="grid grid-cols-7 text-center text-xs font-medium text-suave" aria-hidden>
-            {DIAS_SEMANA.map((d, i) => (
-              <span key={i} className="py-1.5">
-                {d}
-              </span>
-            ))}
+          <div
+            key={mes}
+            className={cx(direcao === 1 && "animate-mes-proximo", direcao === -1 && "animate-mes-anterior", "motion-reduce:animate-none")}
+          >
+            <div className="grid grid-cols-7 text-center text-xs font-semibold text-suave" aria-hidden>
+              {DIAS_SEMANA.map((d, i) => (
+                <span key={i} className="pb-2">
+                  {d}
+                </span>
+              ))}
+            </div>
+            <div className="grid grid-cols-7 gap-1">
+              {Array.from({ length: primeiroDiaSemana }, (_, i) => (
+                <span key={`vazio-${i}`} />
+              ))}
+              {Array.from({ length: diasNoMes }, (_, i) => {
+                const iso = `${mes}-${String(i + 1).padStart(2, "0")}`;
+                const daquele = porDia.get(iso) ?? [];
+                const ehHoje = iso === hoje;
+                const selecionado = iso === dia;
+                const passou = iso < hoje;
+                return (
+                  <button
+                    key={iso}
+                    type="button"
+                    onClick={() => {
+                      setDia(iso);
+                      setFormulario(null);
+                    }}
+                    aria-pressed={selecionado}
+                    aria-label={`${i + 1} de ${nomeDoMes}, ${NOMES_SEMANA[(primeiroDiaSemana + i) % 7]}${ehHoje ? ", hoje" : ""}${
+                      daquele.length ? `, ${daquele.length} ${daquele.length === 1 ? "evento" : "eventos"}` : ""
+                    }`}
+                    className={cx(
+                      "relative flex aspect-square flex-col items-center justify-center gap-1 rounded-[10px] text-sm tabular-nums transition",
+                      selecionado
+                        ? "bg-azul-600 font-semibold text-white dark:bg-azul-500"
+                        : ehHoje
+                          ? "bg-laranja-500 font-bold text-azul-950"
+                          : daquele.length
+                            ? "bg-laranja-50 font-semibold text-laranja-800 hover:bg-laranja-100 dark:bg-laranja-950/50 dark:text-laranja-200"
+                            : cx("hover:bg-apagado", passou ? "text-suave" : "text-texto"),
+                    )}
+                  >
+                    {i + 1}
+                    <span className="flex h-1.5 gap-0.5" aria-hidden>
+                      {daquele.slice(0, 3).map((e) => (
+                        <span
+                          key={e.id}
+                          className={cx(
+                            "size-1.5 rounded-full",
+                            selecionado || ehHoje ? "bg-current" : e.minhaResposta === true ? "bg-emerald-600" : "bg-laranja-500",
+                          )}
+                        />
+                      ))}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
-          <div className="grid grid-cols-7 gap-1">
-            {Array.from({ length: primeiroDiaSemana }, (_, i) => (
-              <span key={`vazio-${i}`} />
-            ))}
-            {Array.from({ length: diasNoMes }, (_, i) => {
-              const iso = `${mes}-${String(i + 1).padStart(2, "0")}`;
-              const daquele = porDia.get(iso) ?? [];
-              const ehHoje = iso === hoje;
-              const selecionado = iso === dia;
-              const passou = iso < hoje;
-              return (
-                <button
-                  key={iso}
-                  type="button"
-                  onClick={() => {
-                    setDia(iso);
-                    setFormulario(null);
-                  }}
-                  aria-pressed={selecionado}
-                  aria-label={`${i + 1} de ${nomeDoMes}, ${NOMES_SEMANA[(primeiroDiaSemana + i) % 7]}${ehHoje ? ", hoje" : ""}${
-                    daquele.length ? `, ${daquele.length} ${daquele.length === 1 ? "evento" : "eventos"}` : ""
-                  }`}
+
+          <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-suave">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="size-2 rounded-full bg-laranja-500" aria-hidden /> Tem evento
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="size-2 rounded-full bg-emerald-600" aria-hidden /> Você confirmou
+            </span>
+          </div>
+        </Bloco>
+      </div>
+
+      <div className="space-y-6">
+        <div aria-live="polite">
+          <Bloco
+            titulo={capitalizar(diaLongo.format(dataUTC(dia)))}
+            acao={
+              <div className="flex items-center gap-2">
+                <span
                   className={cx(
-                    "relative flex aspect-square flex-col items-center justify-center gap-1 rounded-xl text-sm tabular-nums transition",
-                    selecionado
-                      ? "bg-azul-700 font-semibold text-white dark:bg-azul-500"
-                      : ehHoje
-                        ? "bg-laranja-500 font-bold text-azul-950"
-                        : daquele.length
-                          ? "bg-laranja-50 font-semibold text-laranja-900 hover:bg-laranja-100 dark:bg-laranja-950/50 dark:text-laranja-100"
-                          : cx("hover:bg-fundo", passou ? "text-suave" : "text-texto/85"),
+                    "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap",
+                    doDia.length
+                      ? "bg-laranja-50 text-laranja-800 dark:bg-laranja-950/50 dark:text-laranja-200"
+                      : "bg-apagado text-suave",
                   )}
                 >
-                  {i + 1}
-                  <span className="flex h-1.5 gap-0.5" aria-hidden>
-                    {daquele.slice(0, 3).map((e) => (
-                      <span
-                        key={e.id}
-                        className={cx(
-                          "size-1.5 rounded-full",
-                          selecionado || ehHoje ? "bg-current" : e.minhaResposta === true ? "bg-emerald-500" : "bg-laranja-500",
-                        )}
-                      />
-                    ))}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+                  {doDia.length ? `${doDia.length} ${doDia.length === 1 ? "evento" : "eventos"}` : "Sem eventos"}
+                </span>
+                {admin && !formulario && (
+                  <button
+                    type="button"
+                    onClick={() => setFormulario({ data: dia })}
+                    className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-laranja-500 px-3 text-sm font-semibold text-azul-950 transition hover:bg-laranja-400"
+                  >
+                    <Plus className="size-4" aria-hidden /> Evento
+                  </button>
+                )}
+              </div>
+            }
+            corpo="space-y-3 px-5 pt-4 pb-5 sm:px-6 sm:pb-6"
+          >
+            {formulario && (
+              <FormEvento
+                key={formulario.evento?.id ?? formulario.data}
+                data={formulario.data}
+                evento={formulario.evento}
+                aoFechar={fecharFormulario}
+              />
+            )}
+
+            {doDia.length === 0 ? (
+              <p className="py-6 text-center text-sm text-suave">
+                Nenhum evento neste dia.
+                {admin && !formulario && " Toque em “Evento” para adicionar."}
+              </p>
+            ) : (
+              doDia.map((e) => (
+                <CartaoEvento
+                  key={e.id}
+                  evento={e}
+                  hoje={hoje}
+                  admin={admin}
+                  aoEditar={() => setFormulario({ data: e.data, evento: e })}
+                />
+              ))
+            )}
+          </Bloco>
         </div>
-
-        <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1.5 border-t border-borda pt-3 text-xs text-suave">
-          <span className="inline-flex items-center gap-1.5">
-            <span className="size-2 rounded-full bg-laranja-500" aria-hidden /> Tem evento
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="size-2 rounded-full bg-emerald-500" aria-hidden /> Você confirmou
-          </span>
-        </div>
-      </section>
-
-      <section aria-live="polite" className="space-y-3">
-        <div className="flex items-center justify-between gap-3 border-b border-borda pb-3">
-          <h2 className="font-semibold">{capitalizar(diaLongo.format(dataUTC(dia)))}</h2>
-          {admin && !formulario && (
-            <button
-              type="button"
-              onClick={() => setFormulario({ data: dia })}
-              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-laranja-500 px-3.5 text-sm font-semibold text-azul-950 transition hover:bg-laranja-400"
-            >
-              <Plus className="size-4" aria-hidden /> Evento
-            </button>
-          )}
-        </div>
-
-        {formulario && (
-          <FormEvento
-            key={formulario.evento?.id ?? formulario.data}
-            data={formulario.data}
-            evento={formulario.evento}
-            aoFechar={fecharFormulario}
-          />
-        )}
-
-        {doDia.length === 0 ? (
-          <p className="py-6 text-center text-sm text-suave">
-            Nenhum evento neste dia.
-            {admin && !formulario && " Toque em “Evento” para adicionar."}
-          </p>
-        ) : (
-          doDia.map((e) => (
-            <CartaoEvento
-              key={e.id}
-              evento={e}
-              hoje={hoje}
-              admin={admin}
-              aoEditar={() => setFormulario({ data: e.data, evento: e })}
-            />
-          ))
-        )}
 
         {proximos.length > 0 && (
-          <div className="pt-4">
-            <p className="mb-2 text-sm font-semibold text-suave">Próximos eventos</p>
-            <ul className="divide-y divide-borda rounded-2xl border border-borda bg-superficie">
+          <Bloco titulo="Próximos eventos" corpo="pt-3" className="overflow-hidden">
+            <ul className="border-t border-borda">
               {proximos.map((e) => (
-                <li key={e.id}>
+                <li key={e.id} className="border-b border-borda/60 last:border-b-0">
                   <button
                     type="button"
                     onClick={() => {
@@ -292,17 +300,19 @@ export function Calendario({
                       setDia(e.data);
                       setFormulario(null);
                     }}
-                    className="flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-fundo"
+                    className="flex w-full items-center gap-3 px-5 py-3.5 text-left transition hover:bg-apagado sm:px-[22px]"
                   >
-                    <span className="w-14 shrink-0 text-sm font-semibold text-laranja-700 tabular-nums dark:text-laranja-300">
+                    <span className="w-12 shrink-0 text-sm font-semibold text-laranja-700 tabular-nums dark:text-laranja-300">
                       {e.data.slice(8)}/{e.data.slice(5, 7)}
                     </span>
-                    <span className="min-w-0 flex-1 truncate font-medium">{e.titulo}</span>
+                    <span className="min-w-0 flex-1 truncate text-sm font-medium">{e.titulo}</span>
                     {e.minhaResposta !== null && (
                       <span
                         className={cx(
-                          "shrink-0 text-xs font-semibold",
-                          e.minhaResposta ? "text-emerald-700 dark:text-emerald-300" : "text-suave",
+                          "shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold",
+                          e.minhaResposta
+                            ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300"
+                            : "bg-apagado text-suave",
                         )}
                       >
                         {e.minhaResposta ? "Vou" : "Não vou"}
@@ -313,9 +323,9 @@ export function Calendario({
                 </li>
               ))}
             </ul>
-          </div>
+          </Bloco>
         )}
-      </section>
+      </div>
     </div>
   );
 }

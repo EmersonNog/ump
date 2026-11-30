@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ArrowLeft, QrCode, ShieldCheck } from "lucide-react";
+import { QrCode, ShieldCheck } from "lucide-react";
 import { CopiarPix } from "@/components/copiar-pix";
 import { QrPix } from "@/components/qr-pix";
-import { Aviso, CabecalhoSecao, Selo, cx } from "@/components/ui";
+import { Aviso, Bloco, Selo, Titulo, cx } from "@/components/ui";
 import { exigirSessao } from "@/lib/auth";
 import { prazo, situacaoPorCobranca, tituloCobranca } from "@/lib/cobrancas";
 import { hojeISO, moeda } from "@/lib/format";
@@ -31,34 +31,41 @@ export default async function PaginaPagar({ params }: PageProps<"/pagar/[id]">) 
   const titular = pixUmp.favorecido.toLowerCase().replace(/(^|\s)\S/g, (l) => l.toUpperCase());
 
   return (
-    <div className="mx-auto max-w-2xl">
-      <Link href="/" className="mb-6 inline-flex items-center gap-1 text-sm text-suave transition hover:text-texto">
-        <ArrowLeft className="size-4" aria-hidden /> Voltar
-      </Link>
-
-      <header className="mb-8">
-        <h1 className="font-display text-2xl font-bold tracking-tight text-balance">{tituloCobranca(cobranca)}</h1>
-        {cobranca.descricao && <p className="mt-1 text-sm text-suave">{cobranca.descricao}</p>}
-        <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
-          <p className="font-display text-3xl font-extrabold tracking-tight tabular-nums">{moeda(cobranca.valor)}</p>
-          <div className="flex items-center gap-3 text-sm">
-            {prazoCobranca && (
-              <span
-                className={cx(
-                  "tabular-nums",
-                  prazoCobranca.vencida ? "font-medium text-red-700 dark:text-red-400" : "text-suave",
-                )}
-              >
-                {prazoCobranca.texto}
-              </span>
-            )}
-            <Selo situacao={situacao} />
+    <div className="mx-auto max-w-5xl">
+      <Titulo
+        migalha={
+          <>
+            <Link href="/" className="transition hover:text-texto">
+              Início
+            </Link>{" "}
+            › Pagar
+          </>
+        }
+        subtitulo={cobranca.descricao || undefined}
+        acao={
+          <div className="flex flex-col sm:items-end">
+            <p className="text-3xl font-bold tracking-tight tabular-nums">{moeda(cobranca.valor)}</p>
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm">
+              {prazoCobranca && (
+                <span
+                  className={cx(
+                    "tabular-nums",
+                    prazoCobranca.vencida ? "font-medium text-red-700 dark:text-red-400" : "text-suave",
+                  )}
+                >
+                  {prazoCobranca.texto}
+                </span>
+              )}
+              <Selo situacao={situacao} />
+            </div>
           </div>
-        </div>
-      </header>
+        }
+      >
+        {tituloCobranca(cobranca)}
+      </Titulo>
 
       {situacao === "nao_pago" && (
-        <div className="mb-8">
+        <div className="mb-5">
           <Aviso>
             Seu envio anterior não foi aprovado{pagamento?.motivo ? `: ${pagamento.motivo}` : "."} Envie um novo
             comprovante.
@@ -66,64 +73,79 @@ export default async function PaginaPagar({ params }: PageProps<"/pagar/[id]">) 
         </div>
       )}
 
-      <section className="mb-10">
-        <CabecalhoSecao titulo="1. Pague com Pix" />
-        <div className="flex flex-col gap-5 pt-5 sm:flex-row sm:items-center">
-          <div className="space-y-3 sm:order-2 sm:flex-1">
-            <p className="text-sm text-suave">
-              Copie o código e cole na área Pix do app do seu banco. O valor de{" "}
-              <span className="font-semibold text-texto tabular-nums">{moeda(cobranca.valor)}</span> já vem preenchido.
-            </p>
+      <div className="grid items-start gap-5 lg:grid-cols-2">
+        <Bloco
+          titulo="1. Pague com Pix"
+          acao={
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200">
+              <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden />
+              valor já preenchido
+            </span>
+          }
+        >
+          <div className="flex items-center gap-[18px]">
+            {/* QR só aberto no computador; no celular ele fica recolhido (ninguém escaneia a própria tela). */}
+            <div className="hidden shrink-0 rounded-[10px] border border-borda bg-white p-2 sm:block">
+              <QrPix codigo={codigoComValor} className="w-32 [&_svg]:h-auto [&_svg]:w-full" />
+            </div>
+            <div className="min-w-0 text-[13px] text-suave">
+              <p>Valor</p>
+              <p className="mb-2 text-[15px] font-semibold text-texto tabular-nums">{moeda(cobranca.valor)}</p>
+              <p>Titular</p>
+              <p className="text-[15px] font-semibold break-words text-texto">{titular}</p>
+            </div>
+          </div>
+
+          <p className="mt-4 text-sm text-pretty text-suave">
+            Copie o código e cole na área Pix do app do seu banco. O valor já vem preenchido.
+          </p>
+          <div className="mt-3">
             <CopiarPix texto={codigoComValor} rotulo="Copiar Pix copia e cola" descricao="Copiar Pix copia e cola" grande />
           </div>
-          {/* QR só aberto no computador; no celular ele fica recolhido (ninguém escaneia a própria tela). */}
-          <div className="hidden self-auto rounded-2xl border border-borda bg-white p-3 sm:order-1 sm:block">
-            <QrPix codigo={codigoComValor} className="w-44 [&_svg]:h-auto [&_svg]:w-full" />
-          </div>
-          <details className="group sm:hidden">
+
+          <details className="group mt-4 sm:hidden">
             <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-medium text-azul-700 dark:text-azul-300">
               <QrCode className="size-4" aria-hidden />
               Vai pagar por outro aparelho? Mostrar QR Code
             </summary>
-            <div className="mt-3 inline-block rounded-2xl border border-borda bg-white p-3">
+            <div className="mt-3 inline-block rounded-[10px] border border-borda bg-white p-2">
               <QrPix codigo={codigoComValor} className="w-48 [&_svg]:h-auto [&_svg]:w-full" />
             </div>
           </details>
-        </div>
 
-        {/* Quem recebe: o app do banco mostra o nome do titular, não "UMP Jóquei". */}
-        <div className="mt-5 rounded-2xl bg-azul-50 p-4 text-sm dark:bg-azul-950/60">
-          <div className="flex gap-3">
-            <ShieldCheck className="mt-0.5 size-5 shrink-0 text-azul-700 dark:text-azul-300" aria-hidden />
-            <div className="min-w-0 flex-1">
-              <p className="font-semibold">Conta da tesouraria da UMP Jóquei</p>
-              <p className="mt-0.5 text-pretty text-suave">
-                No app do banco vai aparecer o nome do titular: <span className="font-medium text-texto">{titular}</span>.
-                Confira antes de confirmar.
-              </p>
-              <div className="mt-3 flex items-center gap-3">
-                <p className="min-w-0 flex-1">
-                  <span className="block text-xs text-suave">Chave Pix</span>
-                  <span data-selecionavel className="font-medium break-all tabular-nums">
-                    {pixUmp.chave}
-                  </span>
+          {/* Quem recebe: o app do banco mostra o nome do titular, não "UMP Jóquei". */}
+          <div className="mt-5 rounded-xl bg-azul-50 p-4 text-sm dark:bg-azul-950/60">
+            <div className="flex gap-3">
+              <ShieldCheck className="mt-0.5 size-[18px] shrink-0 text-azul-700 dark:text-azul-300" aria-hidden />
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold">Conta da tesouraria da UMP Jóquei</p>
+                <p className="mt-0.5 text-pretty text-suave">
+                  No app do banco vai aparecer o nome do titular: <span className="font-medium text-texto">{titular}</span>.
+                  Confira antes de confirmar.
                 </p>
-                <CopiarPix texto={pixUmp.chave} rotulo="Copiar chave" descricao="Copiar chave Pix" />
+                <div className="mt-3 flex flex-wrap items-center gap-3">
+                  <p className="min-w-0 flex-1">
+                    <span className="block text-xs text-suave">Chave Pix</span>
+                    <span data-selecionavel className="font-medium break-all tabular-nums">
+                      {pixUmp.chave}
+                    </span>
+                  </p>
+                  <CopiarPix texto={pixUmp.chave} rotulo="Copiar chave" descricao="Copiar chave Pix" />
+                </div>
               </div>
             </div>
           </div>
-        </div>
-      </section>
+        </Bloco>
 
-      <section>
-        <CabecalhoSecao titulo="2. Envie o comprovante" className="mb-5" />
-        <FormComprovante
-          cobrancaId={cobranca.id}
-          membroId={perfil.id}
-          valorSugerido={Number(cobranca.valor).toFixed(2).replace(".", ",")}
-          hoje={hojeISO()}
-        />
-      </section>
+        <Bloco titulo="2. Envie o comprovante">
+          <FormComprovante
+            cobrancaId={cobranca.id}
+            membroId={perfil.id}
+            valorSugerido={Number(cobranca.valor).toFixed(2).replace(".", ",")}
+            hoje={hojeISO()}
+          />
+        </Bloco>
+      </div>
     </div>
   );
 }

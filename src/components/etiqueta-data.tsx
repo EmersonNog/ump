@@ -4,9 +4,9 @@ import { cx } from "./ui";
 const mesCurto = new Intl.DateTimeFormat("pt-BR", { month: "short", timeZone: "UTC" });
 
 /**
- * Data compacta à esquerda das linhas de cobrança.
- * Evento: mês pequeno (laranja) + dia grande. Mensalidade: ano pequeno (azul) + mês grande,
- * para não confundir "26" (dia) com 2026 (ano).
+ * Bloco de data quadrado à esquerda das linhas de cobrança e eventos.
+ * Evento (fundo laranja): dia grande + mês pequeno. Mensalidade (fundo azul): mês grande + ano
+ * pequeno, para não confundir "26" (dia) com 2026 (ano).
  */
 export function EtiquetaData({ cobranca }: { cobranca: Pick<Cobranca, "tipo" | "competencia" | "vencimento"> }) {
   const referencia = cobranca.tipo === "mensalidade" ? cobranca.competencia : cobranca.vencimento;
@@ -16,16 +16,16 @@ export function EtiquetaData({ cobranca }: { cobranca: Pick<Cobranca, "tipo" | "
   const evento = cobranca.tipo === "evento";
 
   return (
-    <div className="w-10 shrink-0 text-center leading-tight">
-      <p
-        className={cx(
-          "text-xs font-medium tabular-nums",
-          evento ? "text-laranja-700 dark:text-laranja-400" : "text-azul-600 dark:text-azul-300",
-        )}
-      >
-        {!dataRef ? "—" : evento ? mes : dataRef.getUTCFullYear()}
-      </p>
-      <p className="text-lg font-semibold tabular-nums">{!dataRef ? "" : evento ? dataRef.getUTCDate() : mes}</p>
+    <div
+      className={cx(
+        "grid w-12 shrink-0 rounded-xl py-1.5 text-center leading-tight",
+        evento
+          ? "bg-laranja-50 text-laranja-800 dark:bg-laranja-950/60 dark:text-laranja-200"
+          : "bg-azul-50 text-azul-700 dark:bg-azul-950/60 dark:text-azul-200",
+      )}
+    >
+      <span className="text-lg font-bold tabular-nums">{!dataRef ? "—" : evento ? dataRef.getUTCDate() : mes}</span>
+      <span className="text-xs font-semibold tabular-nums">{!dataRef ? "" : evento ? mes : dataRef.getUTCFullYear()}</span>
     </div>
   );
 }

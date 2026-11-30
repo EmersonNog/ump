@@ -20,8 +20,8 @@ function Sucesso({ texto }: { texto: string }) {
 
 function Avisar() {
   return (
-    <label className="flex cursor-pointer items-center gap-2.5 text-sm text-texto/80 select-none">
-      <input type="checkbox" name="avisar" defaultChecked className="size-4 shrink-0 accent-laranja-600" />
+    <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-borda bg-fundo/60 px-3.5 py-3 text-sm font-medium select-none">
+      <input type="checkbox" name="avisar" defaultChecked className="size-4 shrink-0 accent-laranja-500" />
       Notificar os membros
     </label>
   );
@@ -69,7 +69,7 @@ export function FormMensalidades({ anoAtual }: { anoAtual: number }) {
     <form action={acao} className="space-y-4">
       {estado.erro && <Aviso>{estado.erro}</Aviso>}
       {estado.sucesso && <Sucesso texto={estado.sucesso} />}
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 gap-3 min-[380px]:grid-cols-3">
         <Campo rotulo="Ano">
           <Entrada name="ano" type="number" defaultValue={anoAtual} min={2020} max={2100} required />
         </Campo>

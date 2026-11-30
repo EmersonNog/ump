@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ChevronRight, MessageCircle } from "lucide-react";
-import { cx } from "@/components/ui";
+import { ChevronRight, CircleAlert, MessageCircle, Users, WalletCards } from "lucide-react";
+import { Bloco, Titulo, cx, segmentos, Indicador } from "@/components/ui";
 import { exigirAdmin } from "@/lib/auth";
 import { situacaoPorCobranca } from "@/lib/cobrancas";
 import { data, hojeISO, moeda, primeiroDiaDoMes } from "@/lib/format";
@@ -117,231 +117,247 @@ export default async function PaginaMembros({ searchParams }: PageProps<"/admin/
     );
 
   return (
-    <div className="space-y-6">
-      {/* Celular: resumo em números e filtros que cabem na largura, sem rolagem. */}
-      <div className="space-y-4 md:hidden">
-        <dl className="grid grid-cols-3 divide-x divide-borda rounded-2xl border border-borda bg-superficie py-3">
-          <div className="px-3">
-            <dt className="text-xs text-suave">Ativos</dt>
-            <dd className="mt-0.5 font-display text-xl font-bold tabular-nums">{ativos.length}</dd>
-          </div>
-          <div className="px-3">
-            <dt className="text-xs text-suave">Em aberto</dt>
-            <dd className="mt-0.5 font-display text-xl font-bold tabular-nums">{contagem.aberto}</dd>
-          </div>
-          <div className="px-3">
-            <dt className="text-xs text-suave">A receber</dt>
-            <dd className="mt-0.5 font-display text-xl font-bold whitespace-nowrap tabular-nums">{moeda(totalAberto)}</dd>
-          </div>
-        </dl>
-        <nav aria-label="Filtrar membros" className="grid grid-cols-4 gap-1 rounded-xl border border-borda bg-fundo p-1">
-          {FILTROS.map((f) => (
-            <Link
-              key={f.valor}
-              href={f.valor === "todos" ? "/admin/membros" : `/admin/membros?filtro=${f.valor}`}
-              aria-current={filtro === f.valor ? "page" : undefined}
-              className={cx(
-                "flex flex-col items-center rounded-lg py-1.5 text-xs whitespace-nowrap transition",
-                filtro === f.valor ? "bg-superficie font-semibold text-texto shadow-sm ring-1 ring-borda" : "text-suave",
-              )}
-            >
-              {f.rotulo}
-              <span className="text-[11px] font-normal text-suave tabular-nums">{contagem[f.valor]}</span>
-            </Link>
-          ))}
-        </nav>
-      </div>
+    <div>
+      <Titulo migalha="Diretoria › Membros" subtitulo="Quem está em dia e quem tem mensalidade em aberto.">
+        Membros
+      </Titulo>
 
-      <div className="hidden flex-wrap items-center justify-between gap-3 md:flex">
-        <p className="text-sm text-suave">
-          {plural(ativos.length, "membro ativo", "membros ativos")} · {contagem.aberto} com mensalidade em aberto ·{" "}
-          <span className="font-semibold text-texto tabular-nums">{moeda(totalAberto)}</span> a receber
-        </p>
-        <nav aria-label="Filtrar membros" className="inline-flex rounded-xl border border-borda bg-fundo p-1">
-          {FILTROS.map((f) => (
-            <Link
-              key={f.valor}
-              href={f.valor === "todos" ? "/admin/membros" : `/admin/membros?filtro=${f.valor}`}
-              aria-current={filtro === f.valor ? "page" : undefined}
-              className={cx(
-                "inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-sm whitespace-nowrap transition",
-                filtro === f.valor
-                  ? "bg-superficie font-medium text-texto shadow-sm ring-1 ring-borda"
-                  : "text-suave hover:text-texto",
-              )}
-            >
-              {f.rotulo} <span className="text-suave tabular-nums">{contagem[f.valor]}</span>
-            </Link>
-          ))}
-        </nav>
-      </div>
+      <div className="space-y-6">
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+          <Indicador
+            rotulo="Ativos"
+            valor={String(ativos.length)}
+            detalhe={plural(contagem.inativos, "inativo", "inativos")}
+            Icone={Users}
+            cor="bg-azul-50 text-azul-700 dark:bg-azul-950/60 dark:text-azul-200"
+          />
+          <Indicador
+            rotulo="Em aberto"
+            valor={String(contagem.aberto)}
+            detalhe="com mensalidade pendente"
+            Icone={CircleAlert}
+            cor="bg-laranja-50 text-laranja-800 dark:bg-laranja-950/50 dark:text-laranja-300"
+          />
+          <Indicador
+            rotulo="A receber"
+            valor={moeda(totalAberto)}
+            detalhe="mensalidades até este mês"
+            Icone={WalletCards}
+            cor="bg-red-50 text-red-700 dark:bg-red-950/50 dark:text-red-300"
+            className="col-span-2 sm:col-span-1"
+          />
+        </div>
 
-      {visiveis.length === 0 && <p className="py-10 text-center text-sm text-suave">Nenhum membro neste filtro.</p>}
-
-      {/* Celular: um cartão por membro, com a situação em destaque e as ações de administração num menu. */}
-      {visiveis.length > 0 && (
-        <ul className="space-y-3 md:hidden">
-          {visiveis.map((l) => (
-            <li
-              key={l.membro.id}
-              className={cx("rounded-2xl border border-borda bg-superficie p-4", !l.membro.ativo && "opacity-70")}
-            >
-              <div className="flex items-center gap-3">
-                <span
-                  aria-hidden
-                  className={cx(
-                    "grid size-10 shrink-0 place-items-center rounded-full text-sm font-semibold",
-                    l.abertas > 0
-                      ? "bg-laranja-50 text-laranja-800 dark:bg-laranja-950/60 dark:text-laranja-200"
-                      : "bg-azul-50 text-azul-800 dark:bg-azul-950/70 dark:text-azul-200",
-                  )}
+        <nav aria-label="Filtrar membros">
+          <ul className={cx(segmentos.grupo, "max-sm:flex max-sm:w-full")}>
+            {FILTROS.map((f) => (
+              <li key={f.valor} className="max-sm:flex-1">
+                <Link
+                  href={f.valor === "todos" ? "/admin/membros" : `/admin/membros?filtro=${f.valor}`}
+                  aria-current={filtro === f.valor ? "page" : undefined}
+                  className={cx(segmentos.item, "max-sm:w-full max-sm:justify-center max-sm:px-2", filtro === f.valor && segmentos.ativo)}
                 >
-                  {iniciais(l.membro.nome)}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="flex items-center gap-1.5">
-                    <span className="truncate font-semibold">{l.membro.nome}</span>
-                    {l.membro.papel === "admin" && (
-                      <span className="shrink-0 rounded-md bg-fundo px-1.5 py-px text-[11px] font-medium text-suave">Admin</span>
-                    )}
-                    {!l.membro.ativo && (
-                      <span className="shrink-0 rounded-md bg-fundo px-1.5 py-px text-[11px] font-medium text-suave">Inativo</span>
-                    )}
-                  </p>
-                  <p className="truncate text-xs text-suave">
-                    Desde {mesAno.format(new Date(`${l.membro.created_at.slice(0, 10)}T00:00:00Z`)).replace(". de", "")}
-                    {l.membro.telefone ? ` · ${formatarTelefone(l.membro.telefone)}` : ""}
-                  </p>
-                </div>
-                <MenuMembro rotulo={`Mais ações para ${l.membro.nome}`}>
-                  <AcoesMembro
-                    id={l.membro.id}
-                    papel={l.membro.papel}
-                    ativo={l.membro.ativo}
-                    euMesmo={l.membro.id === perfil.id}
-                    empilhado
-                  />
-                </MenuMembro>
-              </div>
-
-              <dl className="mt-3 grid grid-cols-2 gap-px overflow-hidden rounded-xl bg-borda">
-                <div className="bg-fundo px-3 py-2.5">
-                  <dt className="text-xs text-suave">{l.abertas > 0 ? "Em aberto" : "Mensalidades"}</dt>
-                  {l.abertas > 0 ? (
-                    <dd>
-                      <p className="font-semibold text-laranja-800 tabular-nums dark:text-laranja-300">
-                        {moeda(l.valorAberto)}
-                      </p>
-                      <p className="text-xs text-suave capitalize">{l.meses.join(", ")}</p>
-                    </dd>
-                  ) : (
-                    <dd className="flex items-center gap-1.5 font-semibold text-emerald-700 dark:text-emerald-300">
-                      <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden />
-                      Em dia
-                    </dd>
-                  )}
-                </div>
-                <div className="bg-fundo px-3 py-2.5">
-                  <dt className="text-xs text-suave">Total pago</dt>
-                  <dd>
-                    <p className="font-semibold tabular-nums">{moeda(l.totalPago)}</p>
-                    <p className="text-xs text-suave tabular-nums">{l.ultimo ? `último em ${data(l.ultimo)}` : "nenhum ainda"}</p>
-                  </dd>
-                </div>
-              </dl>
-
-              {(l.emAnalise > 0 || l.whatsapp) && (
-                <div className="mt-3 flex flex-col gap-2">
-                  {l.emAnalise > 0 && (
-                    <Link
-                      href="/admin"
-                      className="flex items-center justify-between rounded-xl bg-azul-50 px-3 py-2.5 text-sm font-medium text-azul-800 transition hover:bg-azul-100 dark:bg-azul-950/70 dark:text-azul-200 dark:hover:bg-azul-900"
-                    >
-                      {plural(l.emAnalise, "comprovante para conferir", "comprovantes para conferir")}
-                      <ChevronRight className="size-4" aria-hidden />
-                    </Link>
-                  )}
-                  {l.whatsapp && (
-                    <a
-                      href={l.whatsapp}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="flex h-10 items-center justify-center gap-2 rounded-xl border border-borda text-sm font-semibold text-azul-700 transition hover:bg-fundo dark:text-azul-300"
-                    >
-                      <MessageCircle className="size-4" aria-hidden /> Lembrar no WhatsApp
-                    </a>
-                  )}
-                </div>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-
-      {/* Computador: tabela. */}
-      {visiveis.length > 0 && (
-        <table className="hidden w-full text-sm md:table">
-          <thead className="border-b border-borda text-left text-xs whitespace-nowrap text-suave">
-            <tr>
-              <th className="py-3 pr-4 font-medium">Membro</th>
-              <th className="py-3 pr-4 font-medium">Mensalidades em aberto</th>
-              <th className="py-3 pr-4 font-medium">Em análise</th>
-              <th className="py-3 pr-4 font-medium">Eventos pagos</th>
-              <th className="py-3 pr-4 text-right font-medium">Total pago</th>
-              <th className="py-3 text-right font-medium">Ações</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-borda">
-            {visiveis.map((l) => (
-              <tr key={l.membro.id} className={cx("align-middle", !l.membro.ativo && "opacity-60")}>
-                <td className="py-4 pr-4">
-                  <p className="flex items-center gap-2 font-medium whitespace-nowrap">
-                    {l.membro.nome}
-                    {l.membro.papel === "admin" && (
-                      <span className="rounded-md border border-borda px-1.5 py-px text-xs font-normal text-suave">Admin</span>
-                    )}
-                    {!l.membro.ativo && <span className="text-xs font-normal text-suave">Inativo</span>}
-                  </p>
-                  <p className="text-xs text-suave">{l.membro.email}</p>
-                  <p className="text-xs text-suave tabular-nums">
-                    {l.membro.telefone ? `${formatarTelefone(l.membro.telefone)} · ` : ""}desde {data(l.membro.created_at.slice(0, 10))}
-                  </p>
-                </td>
-                <td className="space-y-1.5 py-4 pr-4">
-                  <div>{situacao(l)}</div>
-                  {cobrar(l)}
-                </td>
-                <td className="py-4 pr-4">
-                  {l.emAnalise > 0 ? (
-                    <Link
-                      href="/admin"
-                      className="inline-flex items-center gap-1.5 rounded-full bg-azul-50 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-azul-800 tabular-nums transition hover:bg-azul-100 dark:bg-azul-950/70 dark:text-azul-200 dark:hover:bg-azul-900"
-                    >
-                      <span className="size-1.5 rounded-full bg-azul-500" aria-hidden />
-                      {l.emAnalise}
-                    </Link>
-                  ) : (
-                    <span className="text-suave">—</span>
-                  )}
-                </td>
-                <td className="py-4 pr-4 text-suave tabular-nums">{l.eventosPagos || "—"}</td>
-                <td className="py-4 pr-4 text-right whitespace-nowrap">
-                  <p className="font-medium tabular-nums">{moeda(l.totalPago)}</p>
-                  {l.ultimo && <p className="text-xs text-suave tabular-nums">último em {data(l.ultimo)}</p>}
-                </td>
-                <td className="py-4">
-                  <AcoesMembro id={l.membro.id} papel={l.membro.papel} ativo={l.membro.ativo} euMesmo={l.membro.id === perfil.id} />
-                </td>
-              </tr>
+                  {f.rotulo}
+                  <span className="text-xs text-suave tabular-nums">{contagem[f.valor]}</span>
+                </Link>
+              </li>
             ))}
-          </tbody>
-        </table>
-      )}
+          </ul>
+        </nav>
 
-      <p className="text-xs text-suave">
-        Conta as mensalidades até o mês atual, a partir do mês em que cada membro se cadastrou. Novos membros se cadastram
-        pelo próprio app.
-      </p>
+        {visiveis.length === 0 && (
+          <p className="rounded-[14px] border border-borda bg-superficie py-10 text-center text-sm text-suave">
+            Nenhum membro neste filtro.
+          </p>
+        )}
+
+        {/* Celular: um cartão por membro, com a situação em destaque e as ações de administração num menu. */}
+        {visiveis.length > 0 && (
+          <ul className="space-y-3 md:hidden">
+            {visiveis.map((l) => (
+              <li
+                key={l.membro.id}
+                className={cx("rounded-[14px] border border-borda bg-superficie p-4", !l.membro.ativo && "opacity-70")}
+              >
+                <div className="flex items-center gap-3">
+                  <Avatar l={l} />
+                  <div className="min-w-0 flex-1">
+                    <p className="flex items-center gap-1.5">
+                      <span className="truncate font-semibold">{l.membro.nome}</span>
+                      {l.membro.papel === "admin" && <Etiqueta>Admin</Etiqueta>}
+                      {!l.membro.ativo && <Etiqueta>Inativo</Etiqueta>}
+                    </p>
+                    <p className="truncate text-xs text-suave">
+                      Desde {mesAno.format(new Date(`${l.membro.created_at.slice(0, 10)}T00:00:00Z`)).replace(". de", "")}
+                      {l.membro.telefone ? ` · ${formatarTelefone(l.membro.telefone)}` : ""}
+                    </p>
+                  </div>
+                  <MenuMembro rotulo={`Mais ações para ${l.membro.nome}`}>
+                    <AcoesMembro
+                      id={l.membro.id}
+                      papel={l.membro.papel}
+                      ativo={l.membro.ativo}
+                      euMesmo={l.membro.id === perfil.id}
+                      empilhado
+                    />
+                  </MenuMembro>
+                </div>
+
+                <dl className="mt-3 grid grid-cols-2 gap-px overflow-hidden rounded-[10px] border border-borda bg-borda">
+                  <div className="min-w-0 bg-fundo px-3 py-2.5">
+                    <dt className="text-xs text-suave">{l.abertas > 0 ? "Em aberto" : "Mensalidades"}</dt>
+                    {l.abertas > 0 ? (
+                      <dd>
+                        <p className="font-semibold text-laranja-800 tabular-nums dark:text-laranja-300">
+                          {moeda(l.valorAberto)}
+                        </p>
+                        <p className="truncate text-xs text-suave capitalize">{l.meses.join(", ")}</p>
+                      </dd>
+                    ) : (
+                      <dd className="flex items-center gap-1.5 font-semibold text-emerald-700 dark:text-emerald-300">
+                        <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden />
+                        Em dia
+                      </dd>
+                    )}
+                  </div>
+                  <div className="min-w-0 bg-fundo px-3 py-2.5">
+                    <dt className="text-xs text-suave">Total pago</dt>
+                    <dd>
+                      <p className="font-semibold tabular-nums">{moeda(l.totalPago)}</p>
+                      <p className="truncate text-xs text-suave tabular-nums">{l.ultimo ? `último em ${data(l.ultimo)}` : "nenhum ainda"}</p>
+                    </dd>
+                  </div>
+                </dl>
+
+                {(l.emAnalise > 0 || l.whatsapp) && (
+                  <div className="mt-3 flex flex-col gap-2">
+                    {l.emAnalise > 0 && (
+                      <Link
+                        href="/admin"
+                        className="flex items-center justify-between rounded-lg bg-azul-50 px-3 py-2.5 text-sm font-medium text-azul-800 transition hover:bg-azul-100 dark:bg-azul-950/70 dark:text-azul-200 dark:hover:bg-azul-900"
+                      >
+                        {plural(l.emAnalise, "comprovante para conferir", "comprovantes para conferir")}
+                        <ChevronRight className="size-4" aria-hidden />
+                      </Link>
+                    )}
+                    {l.whatsapp && (
+                      <a
+                        href={l.whatsapp}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="flex h-10 items-center justify-center gap-2 rounded-lg border border-borda text-sm font-semibold text-azul-700 transition hover:bg-apagado dark:text-azul-300"
+                      >
+                        <MessageCircle className="size-4" aria-hidden /> Lembrar no WhatsApp
+                      </a>
+                    )}
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {/* Computador: tabela. */}
+        {visiveis.length > 0 && (
+          <Bloco
+            titulo="Lista de membros"
+            detalhe={plural(visiveis.length, "membro", "membros")}
+            className="hidden overflow-hidden md:block"
+            corpo="mt-4"
+          >
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-y border-borda bg-fundo/60 text-left text-xs whitespace-nowrap text-suave">
+                  <th scope="col" className="py-2.5 pr-4 pl-[22px] font-semibold">Membro</th>
+                  <th scope="col" className="py-2.5 pr-4 font-semibold">Mensalidades em aberto</th>
+                  <th scope="col" className="py-2.5 pr-4 font-semibold">Em análise</th>
+                  <th scope="col" className="py-2.5 pr-4 font-semibold">Eventos pagos</th>
+                  <th scope="col" className="py-2.5 pr-4 text-right font-semibold">Total pago</th>
+                  <th scope="col" className="py-2.5 pr-[22px] text-right font-semibold">Ações</th>
+                </tr>
+              </thead>
+              <tbody>
+                {visiveis.map((l) => (
+                  <tr
+                    key={l.membro.id}
+                    className={cx("border-b border-borda/60 align-middle last:border-0", !l.membro.ativo && "opacity-60")}
+                  >
+                    <td className="py-3.5 pr-4 pl-[22px]">
+                      <div className="flex items-center gap-3">
+                        <Avatar l={l} />
+                        <div className="min-w-0">
+                          <p className="flex items-center gap-2 font-medium whitespace-nowrap">
+                            {l.membro.nome}
+                            {l.membro.papel === "admin" && <Etiqueta>Admin</Etiqueta>}
+                            {!l.membro.ativo && <Etiqueta>Inativo</Etiqueta>}
+                          </p>
+                          <p className="text-xs text-suave">{l.membro.email}</p>
+                          <p className="text-xs text-suave tabular-nums">
+                            {l.membro.telefone ? `${formatarTelefone(l.membro.telefone)} · ` : ""}desde {data(l.membro.created_at.slice(0, 10))}
+                          </p>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="space-y-1.5 py-3.5 pr-4">
+                      <div>{situacao(l)}</div>
+                      {cobrar(l)}
+                    </td>
+                    <td className="py-3.5 pr-4">
+                      {l.emAnalise > 0 ? (
+                        <Link
+                          href="/admin"
+                          className="inline-flex items-center gap-1.5 rounded-full bg-azul-50 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-azul-800 tabular-nums transition hover:bg-azul-100 dark:bg-azul-950/70 dark:text-azul-200 dark:hover:bg-azul-900"
+                        >
+                          <span className="size-1.5 rounded-full bg-azul-500" aria-hidden />
+                          {l.emAnalise}
+                        </Link>
+                      ) : (
+                        <span className="text-suave">—</span>
+                      )}
+                    </td>
+                    <td className="py-3.5 pr-4 text-suave tabular-nums">{l.eventosPagos || "—"}</td>
+                    <td className="py-3.5 pr-4 text-right whitespace-nowrap">
+                      <p className="font-semibold tabular-nums">{moeda(l.totalPago)}</p>
+                      {l.ultimo && <p className="text-xs text-suave tabular-nums">último em {data(l.ultimo)}</p>}
+                    </td>
+                    <td className="py-3.5 pr-[22px]">
+                      <AcoesMembro id={l.membro.id} papel={l.membro.papel} ativo={l.membro.ativo} euMesmo={l.membro.id === perfil.id} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Bloco>
+        )}
+
+        <p className="text-xs text-suave">
+          Conta as mensalidades até o mês atual, a partir do mês em que cada membro se cadastrou. Novos membros se cadastram
+          pelo próprio app.
+        </p>
+      </div>
     </div>
   );
 }
+
+function Avatar({ l }: { l: { abertas: number; membro: { nome: string } } }) {
+  return (
+    <span
+      aria-hidden
+      className={cx(
+        "grid size-9 shrink-0 place-items-center rounded-full text-[13px] font-semibold",
+        l.abertas > 0
+          ? "bg-laranja-50 text-laranja-800 dark:bg-laranja-950/60 dark:text-laranja-200"
+          : "bg-azul-50 text-azul-800 dark:bg-azul-950/70 dark:text-azul-200",
+      )}
+    >
+      {iniciais(l.membro.nome)}
+    </span>
+  );
+}
+
+function Etiqueta({ children }: { children: string }) {
+  return (
+    <span className="shrink-0 rounded-md bg-apagado px-1.5 py-px text-xs font-medium text-suave">{children}</span>
+  );
+}
+

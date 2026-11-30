@@ -27,12 +27,13 @@ export function CopiarPix({
 
   return (
     <>
+      {/* Grande: azul royal (ação secundária forte), na largura toda. */}
       <Botao
         type="button"
         onClick={copiar}
         aria-label={descricao}
         variante={grande ? "primario" : "secundario"}
-        className={grande ? "w-full" : "shrink-0"}
+        className={grande ? "w-full !bg-azul-600 !text-white hover:!bg-azul-700" : "shrink-0"}
       >
         {copiado ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
         {copiado ? "Copiado" : rotulo}

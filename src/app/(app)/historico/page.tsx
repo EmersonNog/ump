@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { ExternalLink } from "lucide-react";
-import { CabecalhoSecao, Selo, Titulo, Vazio } from "@/components/ui";
+import { CircleCheck, ExternalLink, Hourglass, ReceiptText } from "lucide-react";
+import { Bloco, Cartao, Selo, Titulo, Vazio, Indicador } from "@/components/ui";
 import { exigirSessao } from "@/lib/auth";
 import { tituloCobranca } from "@/lib/cobrancas";
 import { data, dataHoraCurta, moeda } from "@/lib/format";
@@ -42,27 +42,62 @@ export default async function PaginaHistorico() {
     grupos.set(mes, [...(grupos.get(mes) ?? []), p]);
   }
 
+  const emAnalise = lista.filter((p) => p.status === "em_analise");
+  const totalEmAnalise = emAnalise.reduce((s, p) => s + Number(p.valor), 0);
+  const confirmados = lista.filter((p) => p.status === "pago").length;
+
   return (
-    <div className="mx-auto max-w-3xl">
-      <Titulo subtitulo={`Total confirmado: ${moeda(totalPago)}`}>Meus pagamentos</Titulo>
+    <div className="mx-auto max-w-4xl">
+      <Titulo migalha="Início › Histórico" subtitulo="Comprovantes que você enviou e a situação de cada um.">
+        Meus pagamentos
+      </Titulo>
+
+      <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+        <Indicador
+          className="col-span-2 sm:col-span-1"
+          rotulo="Total confirmado"
+          valor={moeda(totalPago)}
+          detalhe={`${confirmados} ${confirmados === 1 ? "pagamento confirmado" : "pagamentos confirmados"}`}
+          Icone={CircleCheck}
+          cor="bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
+        />
+        <Indicador
+          rotulo="Em análise"
+          valor={moeda(totalEmAnalise)}
+          detalhe={`${emAnalise.length} ${emAnalise.length === 1 ? "envio" : "envios"}`}
+          Icone={Hourglass}
+          cor="bg-azul-50 text-azul-700 dark:bg-azul-950/60 dark:text-azul-300"
+        />
+        <Indicador
+          rotulo="Envios"
+          valor={String(lista.length)}
+          detalhe="no total"
+          Icone={ReceiptText}
+          cor="bg-laranja-50 text-laranja-800 dark:bg-laranja-950/50 dark:text-laranja-300"
+        />
+      </div>
 
       {lista.length === 0 ? (
-        <Vazio titulo="Nenhum pagamento informado ainda">
-          Quando você enviar um comprovante, ele aparece aqui.
-        </Vazio>
+        <Cartao>
+          <Vazio titulo="Nenhum pagamento informado ainda">
+            Quando você enviar um comprovante, ele aparece aqui.
+          </Vazio>
+        </Cartao>
       ) : (
-        <div className="space-y-10">
+        <div className="space-y-5">
           {[...grupos].map(([mes, itens]) => (
-            <section key={mes}>
-              <CabecalhoSecao titulo={mes} detalhe={itens.length} />
-              <ul className="divide-y divide-borda">
+            <Bloco key={mes} titulo={mes} detalhe={itens.length} corpo="pt-2">
+              <ul>
                 {itens.map((p) => {
                   const enviado = new Date(p.created_at);
                   const link = linkPorCaminho.get(p.comprovante_path);
                   return (
-                    <li key={p.id} className="flex items-start gap-4 py-4">
-                      <div className="w-10 shrink-0 text-center leading-tight">
-                        <p className="text-[11px] font-semibold text-suave">
+                    <li
+                      key={p.id}
+                      className="flex items-start gap-3 border-b border-borda/60 px-5 py-4 last:border-b-0 sm:gap-4 sm:px-6"
+                    >
+                      <div className="w-10 shrink-0 text-center leading-tight" title="Data do envio">
+                        <p className="text-xs font-medium text-laranja-700 dark:text-laranja-400">
                           {capitalizar(mesCurtoSP.format(enviado).replace(".", ""))}
                         </p>
                         <p className="text-lg font-semibold tabular-nums">{diaSP.format(enviado)}</p>
@@ -86,7 +121,7 @@ export default async function PaginaHistorico() {
                               href={link}
                               target="_blank"
                               rel="noreferrer"
-                              className="inline-flex items-center gap-1 font-medium text-texto transition hover:text-laranja-600 dark:hover:text-laranja-400"
+                              className="inline-flex items-center gap-1 font-medium text-azul-700 transition hover:text-azul-900 dark:text-azul-300 dark:hover:text-azul-200"
                             >
                               Ver comprovante <ExternalLink className="size-3" aria-hidden />
                             </a>
@@ -96,17 +131,18 @@ export default async function PaginaHistorico() {
                       </div>
 
                       <div className="flex shrink-0 flex-col items-end gap-1.5">
-                        <span className="font-medium tabular-nums">{moeda(p.valor)}</span>
+                        <span className="font-semibold tabular-nums">{moeda(p.valor)}</span>
                         <Selo situacao={p.status} />
                       </div>
                     </li>
                   );
                 })}
               </ul>
-            </section>
+            </Bloco>
           ))}
         </div>
       )}
     </div>
   );
 }
+

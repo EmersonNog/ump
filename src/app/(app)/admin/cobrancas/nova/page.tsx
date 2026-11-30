@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, CalendarDays, ChevronRight, Tent } from "lucide-react";
-import { Cartao, Titulo } from "@/components/ui";
+import { CalendarDays, ChevronRight, Tent } from "lucide-react";
+import { Bloco, Titulo } from "@/components/ui";
 import { hojeISO } from "@/lib/format";
 import { FormEvento, FormMensalidades } from "../formularios";
 
@@ -31,30 +31,37 @@ export default async function PaginaNovaCobranca({ searchParams }: PageProps<"/a
 
   if (!tipo) {
     return (
-      <div className="mx-auto max-w-2xl">
-        <Link
-          href="/admin/cobrancas"
-          className="mb-6 inline-flex items-center gap-1.5 text-sm text-suave transition hover:text-texto"
+      <div className="mx-auto max-w-3xl">
+        <Titulo
+          migalha={
+            <>
+              Diretoria ›{" "}
+              <Link href="/admin/cobrancas" className="underline-offset-4 transition hover:text-texto hover:underline">
+                Cobranças
+              </Link>{" "}
+              › Nova
+            </>
+          }
+          subtitulo="Escolha o que você vai cadastrar."
         >
-          <ArrowLeft className="size-4" aria-hidden /> Cobranças
-        </Link>
-        <Titulo subtitulo="Escolha o que você vai cadastrar.">Nova cobrança</Titulo>
-        <ul className="grid gap-3 sm:grid-cols-2">
+          Nova cobrança
+        </Titulo>
+        <ul className="grid gap-4 sm:grid-cols-2">
           {OPCOES.map(({ tipo, icone: Icone, titulo, descricao }) => (
             <li key={tipo}>
               <Link
                 href={`/admin/cobrancas/nova?tipo=${tipo}`}
-                className="group flex h-full items-start gap-4 rounded-2xl border border-borda bg-superficie p-5 transition hover:border-laranja-300 hover:bg-laranja-50/40 dark:hover:border-laranja-800 dark:hover:bg-laranja-950/20"
+                className="group flex h-full items-start gap-4 rounded-[14px] border border-borda bg-superficie px-5.5 py-5 transition hover:border-laranja-400 hover:bg-laranja-50/40 focus-visible:outline-2 focus-visible:outline-laranja-500 dark:hover:border-laranja-700 dark:hover:bg-laranja-950/20"
               >
-                <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-laranja-50 text-laranja-700 dark:bg-laranja-950/60 dark:text-laranja-300">
-                  <Icone className="size-5" aria-hidden />
+                <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-laranja-50 text-laranja-800 dark:bg-laranja-950/50 dark:text-laranja-300">
+                  <Icone className="size-[18px]" aria-hidden />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block font-display text-lg font-bold tracking-tight">{titulo}</span>
+                  <span className="block text-base font-semibold">{titulo}</span>
                   <span className="mt-1 block text-sm text-suave text-pretty">{descricao}</span>
                 </span>
                 <ChevronRight
-                  className="mt-1 size-5 shrink-0 text-suave transition group-hover:translate-x-0.5 group-hover:text-texto"
+                  className="mt-0.5 size-[18px] shrink-0 text-suave transition group-hover:translate-x-0.5 group-hover:text-texto"
                   aria-hidden
                 />
               </Link>
@@ -68,16 +75,34 @@ export default async function PaginaNovaCobranca({ searchParams }: PageProps<"/a
   const opcao = OPCOES.find((o) => o.tipo === tipo)!;
   return (
     <div className="mx-auto max-w-xl">
-      <Link
-        href="/admin/cobrancas/nova"
-        className="mb-6 inline-flex items-center gap-1.5 text-sm text-suave transition hover:text-texto"
+      <Titulo
+        migalha={
+          <>
+            Diretoria ›{" "}
+            <Link href="/admin/cobrancas" className="underline-offset-4 transition hover:text-texto hover:underline">
+              Cobranças
+            </Link>{" "}
+            ›{" "}
+            <Link href="/admin/cobrancas/nova" className="underline-offset-4 transition hover:text-texto hover:underline">
+              Nova
+            </Link>{" "}
+            › {opcao.titulo}
+          </>
+        }
+        subtitulo={opcao.descricao}
       >
-        <ArrowLeft className="size-4" aria-hidden /> Trocar tipo
-      </Link>
-      <Titulo subtitulo={opcao.descricao}>{tipo === "evento" ? "Novo evento" : "Gerar mensalidades do ano"}</Titulo>
-      <Cartao>
+        {tipo === "evento" ? "Novo evento" : "Gerar mensalidades do ano"}
+      </Titulo>
+      <Bloco
+        titulo={tipo === "evento" ? "Dados do evento" : "Dados das mensalidades"}
+        acao={
+          <Link href="/admin/cobrancas/nova" className="text-sm font-medium text-azul-700 underline-offset-4 hover:underline dark:text-azul-300">
+            Trocar tipo
+          </Link>
+        }
+      >
         {tipo === "evento" ? <FormEvento /> : <FormMensalidades anoAtual={Number(hojeISO().slice(0, 4))} />}
-      </Cartao>
+      </Bloco>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { Navegacao } from "@/components/navegacao";
+import { BarraInferior, MenuLateral } from "@/components/navegacao";
 import { BotaoTema } from "@/components/tema";
 import { LogoUmp } from "@/components/logo-ump";
 import { exigirSessao } from "@/lib/auth";
@@ -19,24 +19,24 @@ export default async function LayoutApp({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="min-h-dvh">
-      <header className="pt-safe sticky top-0 z-20 border-b border-borda bg-fundo/85 backdrop-blur-xl">
-        <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-4 px-4">
-          <Link href="/" className="flex items-center gap-2.5" aria-label="UMP Jóquei, início">
-            <LogoUmp className="h-10" />
-            <span className="leading-tight">
-              <span className="block font-display text-base font-bold tracking-tight">UMP Jóquei</span>
-              <span className="hidden text-[11px] text-suave sm:block">União de Mocidade Presbiteriana</span>
-            </span>
-          </Link>
-          <div className="flex items-center gap-1">
-            <Navegacao admin={admin} pendentes={pendentes} variante="topo" />
+    <div className="flex min-h-dvh">
+      <MenuLateral admin={admin} pendentes={pendentes} nome={perfil.nome} detalhe={admin ? "Diretoria" : "Membro"} />
+
+      <div className="min-w-0 flex-1">
+        {/* Celular: cabeçalho compacto; no computador o menu lateral faz esse papel. */}
+        <header className="pt-safe sticky top-0 z-20 border-b border-borda bg-superficie/90 backdrop-blur-xl md:hidden">
+          <div className="flex h-14 items-center justify-between gap-4 px-4">
+            <Link href="/" className="flex items-center gap-2.5" aria-label="UMP Jóquei, início">
+              <LogoUmp className="h-9" />
+              <span className="text-base font-bold">UMP Jóquei</span>
+            </Link>
             <BotaoTema />
           </div>
-        </div>
-      </header>
-      <main className="mx-auto max-w-5xl px-4 pt-6 pb-28 md:pb-12">{children}</main>
-      <Navegacao admin={admin} pendentes={pendentes} variante="inferior" />
+        </header>
+        <main className="mx-auto w-full max-w-6xl px-4 pt-6 pb-28 md:px-9 md:pt-8 md:pb-12">{children}</main>
+      </div>
+
+      <BarraInferior admin={admin} pendentes={pendentes} />
     </div>
   );
 }

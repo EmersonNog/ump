@@ -18,7 +18,9 @@ export function FormPerfil({ nome, telefone }: { nome: string; telefone: string 
       <Campo rotulo="Celular (WhatsApp)">
         <Entrada name="telefone" defaultValue={formatarTelefone(telefone)} {...atributosTelefone} />
       </Campo>
-      <BotaoEnviar variante="secundario">Salvar</BotaoEnviar>
+      <div className="flex justify-end pt-1">
+        <BotaoEnviar className="max-sm:w-full">Salvar alterações</BotaoEnviar>
+      </div>
     </form>
   );
 }

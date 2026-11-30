@@ -3,7 +3,7 @@
 import { Bell, BellOff, Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { removerInscricaoPush, salvarInscricaoPush } from "@/app/(app)/actions";
-import { Aviso } from "./ui";
+import { Aviso, cx } from "./ui";
 
 const CHAVE_PUBLICA = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? "";
 
@@ -113,16 +113,16 @@ export function Notificacoes() {
             aria-label="Notificações"
             disabled={ocupado}
             onClick={estado === "ativo" ? desativar : ativar}
-            className={
-              "relative h-7 w-12 shrink-0 rounded-full transition disabled:opacity-60 " +
-              (estado === "ativo" ? "bg-laranja-500" : "bg-slate-300 dark:bg-slate-700")
-            }
+            className={cx(
+              "relative h-7 w-12 shrink-0 rounded-full transition outline-none focus-visible:ring-3 focus-visible:ring-laranja-500/40 disabled:opacity-60",
+              estado === "ativo" ? "bg-laranja-500" : "bg-suave/35 dark:bg-suave/50",
+            )}
           >
             <span
-              className={
-                "absolute top-0.5 grid size-6 place-items-center rounded-full bg-white shadow transition-all " +
-                (estado === "ativo" ? "left-[1.375rem]" : "left-0.5")
-              }
+              className={cx(
+                "absolute top-0.5 grid size-6 place-items-center rounded-full bg-white shadow-sm transition-all",
+                estado === "ativo" ? "left-[1.375rem]" : "left-0.5",
+              )}
             >
               {ocupado && <Loader2 className="size-3.5 animate-spin text-suave" aria-hidden />}
             </span>

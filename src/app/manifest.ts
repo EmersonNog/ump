@@ -11,8 +11,8 @@ export default function manifest(): MetadataRoute.Manifest {
     scope: "/",
     display: "standalone",
     orientation: "portrait",
-    background_color: "#f4f5f8",
-    theme_color: "#f4f5f8",
+    background_color: "#f4f5fb",
+    theme_color: "#f4f5fb",
     categories: ["finance", "lifestyle"],
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },

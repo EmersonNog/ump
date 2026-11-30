@@ -1,13 +1,8 @@
 import type { Metadata, Viewport } from "next";
-import { Hanken_Grotesk, Montserrat } from "next/font/google";
 import { RegistrarServiceWorker } from "@/components/registrar-sw";
 import { SincronizarTema } from "@/components/tema";
 import { SCRIPT_TEMA } from "@/lib/tema";
 import "./globals.css";
-
-// Montserrat (a letra dos cartazes da UMP) só em títulos e valores; Hanken Grotesk no restante da interface.
-const montserrat = Montserrat({ variable: "--font-montserrat", subsets: ["latin"], weight: ["600", "700", "800", "900"] });
-const hanken = Hanken_Grotesk({ variable: "--font-hanken", subsets: ["latin"], weight: ["400", "500", "600", "700"] });
 
 export const metadata: Metadata = {
   title: { default: "UMP Jóquei", template: "%s · UMP Jóquei" },
@@ -18,7 +13,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#f4f5f8",
+  themeColor: "#f4f5fb",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -30,7 +25,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="pt-BR"
       data-tema="claro"
       suppressHydrationWarning
-      className={`${montserrat.variable} ${hanken.variable} h-full antialiased`}
+      className="h-full antialiased"
     >
       <head>
         {/* Aplica o tema salvo antes da primeira pintura. */}

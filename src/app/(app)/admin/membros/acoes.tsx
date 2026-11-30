@@ -31,8 +31,8 @@ export function AcoesMembro({
   }
 
   const estiloBotao = empilhado
-    ? "w-full rounded-lg px-3 py-2.5 text-left text-sm font-medium transition hover:bg-fundo disabled:opacity-50"
-    : "rounded-lg px-2.5 py-1.5 text-xs font-semibold transition hover:bg-fundo disabled:opacity-50";
+    ? "w-full rounded-lg px-3 py-2.5 text-left text-sm font-medium transition hover:bg-apagado disabled:opacity-50"
+    : "rounded-lg px-2.5 py-1.5 text-xs font-semibold transition hover:bg-apagado disabled:opacity-50";
 
   return (
     <div>
@@ -98,11 +98,11 @@ export function MenuMembro({ rotulo, children }: { rotulo: string; children: Rea
     <details ref={ref} className="relative shrink-0 [&_summary::-webkit-details-marker]:hidden">
       <summary
         aria-label={rotulo}
-        className="grid size-9 cursor-pointer list-none place-items-center rounded-full text-suave transition hover:bg-fundo hover:text-texto"
+        className="grid size-9 cursor-pointer list-none place-items-center rounded-lg text-suave transition hover:bg-apagado hover:text-texto"
       >
         <MoreHorizontal className="size-5" aria-hidden />
       </summary>
-      <div className="absolute top-10 right-0 z-10 w-48 rounded-xl border border-borda bg-superficie p-1 shadow-lg">
+      <div className="absolute top-10 right-0 z-10 w-48 rounded-[10px] border border-borda bg-superficie p-1 shadow-sm">
         {children}
       </div>
     </details>

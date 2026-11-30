@@ -42,8 +42,11 @@ export default async function PaginaCalendario({ searchParams }: PageProps<"/cal
   const dataInicial = typeof dataParam === "string" && /^\d{4}-\d{2}-\d{2}$/.test(dataParam) ? dataParam : null;
 
   return (
-    <div className="mx-auto max-w-4xl">
-      <Titulo subtitulo={admin ? "Toque num dia para ver ou adicionar programações." : "Toque num dia para ver a programação e confirmar se você vai."}>
+    <div className="mx-auto max-w-5xl">
+      <Titulo
+        migalha="Agenda da UMP"
+        subtitulo={admin ? "Toque num dia para ver ou adicionar programações." : "Toque num dia para ver a programação e confirmar se você vai."}
+      >
         Calendário
       </Titulo>
       <Calendario eventos={lista} hojeInicial={hojeISO()} dataInicial={dataInicial} admin={admin} />

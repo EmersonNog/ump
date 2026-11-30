@@ -42,6 +42,7 @@ Ferramenta interna e própria da UMP Jóquei: cobranças da mocidade, Pix fixo d
 - Cores dos cartazes oficiais: laranja `#FF6600` e azul royal `#0027CA`, com branco.
 - Referências fornecidas pela UMP: cartazes de eventos (Thanksgiving, Estudo Liderança, Day Camp, UMP Move, Roda Viva).
 - Pedido explícito do usuário: interface leve (sem laranja gritante em grandes áreas) e sem "cara de IA".
+- Padrão visual aprovado (nov/2026): o do Patrial (https://patrial-frontend.trokka.com.br) com as cores da UMP — menu lateral no computador (busca de telas Ctrl K, recolher, tema, usuário, sair), fundo `#f4f5fb`, cartões brancos com borda fina e cantos de 14px, fonte do sistema, laranja na ação principal e azul royal em informação/gráficos; login dividido com painel azul e carteirinha de sócio metálica em 3D. Mockups de referência em `../mockups-patrial/`.
 
 ## Evidence on Hand
 

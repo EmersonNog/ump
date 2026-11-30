@@ -1,23 +1,28 @@
 import Link from "next/link";
-import { ArrowRight, ChevronDown, ChevronRight } from "lucide-react";
+import { ArrowRight, CalendarDays, Check, ChevronDown, ChevronRight, Clock, MapPin, X } from "lucide-react";
 import { EtiquetaData } from "@/components/etiqueta-data";
 import { InstalarApp } from "@/components/instalar-app";
-import { Aviso, BotaoLink, CabecalhoSecao, Logo, cx } from "@/components/ui";
+import { Aviso, Bloco, BotaoLink, Logo, Titulo, cx } from "@/components/ui";
 import { exigirSessao } from "@/lib/auth";
 import { itensDoMembro, prazo, tituloCobranca, type Cobranca, type ItemCobranca } from "@/lib/cobrancas";
 import { hojeISO, moeda, primeiroDiaDoMes } from "@/lib/format";
 
 const horaSP = new Intl.DateTimeFormat("pt-BR", { hour: "numeric", hourCycle: "h23", timeZone: "America/Sao_Paulo" });
+const dataExtenso = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long", timeZone: "America/Sao_Paulo" });
+const diaSemana = new Intl.DateTimeFormat("pt-BR", { weekday: "long", timeZone: "UTC" });
 const mesCurto = new Intl.DateTimeFormat("pt-BR", { month: "short", timeZone: "UTC" });
 const mesLongo = new Intl.DateTimeFormat("pt-BR", { month: "long", timeZone: "UTC" });
 
 const ROTULO_SITUACAO = { pago: "pago", em_analise: "em análise", pendente: "em aberto", nao_pago: "não pago" } as const;
 
+const DIA = 86_400_000;
+
 export default async function PaginaInicio({ searchParams }: PageProps<"/">) {
   const { senha, enviado } = await searchParams;
   const { supabase, perfil } = await exigirSessao();
+  const hoje = hojeISO();
 
-  const [{ data: cobrancas }, { data: pagamentos }] = await Promise.all([
+  const [{ data: cobrancas }, { data: pagamentos }, { data: proximoEvento }, { data: presencas }] = await Promise.all([
     supabase
       .from("cobrancas")
       .select("*")
@@ -25,9 +30,17 @@ export default async function PaginaInicio({ searchParams }: PageProps<"/">) {
       .order("competencia", { ascending: true, nullsFirst: false })
       .order("vencimento", { ascending: true, nullsFirst: false }),
     supabase.from("pagamentos").select("*").eq("membro_id", perfil.id),
+    supabase
+      .from("agenda_eventos")
+      .select("id, titulo, data, hora, local")
+      .gte("data", hoje)
+      .order("data")
+      .order("hora", { nullsFirst: true })
+      .limit(1)
+      .maybeSingle(),
+    supabase.from("agenda_presencas").select("evento_id, vai").eq("membro_id", perfil.id),
   ]);
 
-  const hoje = hojeISO();
   const mesAtual = primeiroDiaDoMes(hoje);
   const mesEntrada = primeiroDiaDoMes(perfil.created_at.slice(0, 10));
 
@@ -60,76 +73,88 @@ export default async function PaginaInicio({ searchParams }: PageProps<"/">) {
 
   const hora = Number(horaSP.format(new Date()));
   const saudacao = hora < 12 ? "Bom dia" : hora < 18 ? "Boa tarde" : "Boa noite";
+  const hojeExtenso = dataExtenso.format(new Date());
+
+  const minhaResposta = proximoEvento
+    ? (presencas ?? []).find((p) => p.evento_id === proximoEvento.id)?.vai ?? null
+    : null;
+  const diasAteEvento = proximoEvento
+    ? Math.round((Date.parse(`${proximoEvento.data}T00:00:00Z`) - Date.parse(`${hoje}T00:00:00Z`)) / DIA)
+    : 0;
+  const quandoEvento = diasAteEvento === 0 ? "hoje" : diasAteEvento === 1 ? "amanhã" : `em ${diasAteEvento} dias`;
+
+  const temLateral = emAnalise.length > 0 || futuras.length > 0;
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <div>
+      <Titulo
+        migalha={hojeExtenso.charAt(0).toUpperCase() + hojeExtenso.slice(1)}
+        acao={
+          prioridade && (
+            <BotaoLink href={`/pagar/${prioridade.cobranca.id}`}>
+              Pagar agora <ArrowRight className="size-4" aria-hidden />
+            </BotaoLink>
+          )
+        }
+      >
+        {saudacao}, {perfil.nome.split(" ")[0]}
+      </Titulo>
+
       {(senha === "alterada" || enviado) && (
-        <div className="mb-6">
+        <div className="mb-4">
           <Aviso tipo="sucesso">
             {enviado ? "Comprovante enviado! A diretoria vai conferir e você será avisado." : "Senha alterada com sucesso."}
           </Aviso>
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:gap-16">
-        {/* Coluna de resumo */}
-        <aside className="lg:sticky lg:top-24 lg:self-start">
-          <h1 className="text-sm text-suave">
-            {saudacao}, <span className="font-semibold text-texto">{perfil.nome.split(" ")[0]}</span>
-          </h1>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+        {/* Destaque: situação do membro */}
+        <section aria-label="Resumo" className="painel-marca rounded-[14px] p-5 text-white sm:px-7 sm:py-6.5">
+          <span aria-hidden className="marca-anel absolute -right-16 -bottom-24 -z-10 size-72 text-white/[0.08]" />
 
           {totalAberto > 0 ? (
-            <section aria-label="Resumo" className="mt-6">
-              <p className="text-sm text-suave">Em aberto</p>
-              <p className="mt-1 font-display text-[2.75rem] leading-none font-extrabold tracking-tight tabular-nums">{moeda(totalAberto)}</p>
-              <p className="mt-2 text-sm">
-                <span className="text-suave">
+            <div>
+              <p className="text-sm text-[#c9ccff]">Em aberto</p>
+              <p className="mt-1 text-[2.5rem] leading-none font-extrabold tracking-tight tabular-nums sm:text-[2.75rem]">
+                {moeda(totalAberto)}
+              </p>
+              <p className="mt-2.5 text-sm">
+                <span className="text-[#c9ccff]">
                   {aPagar.length} {aPagar.length === 1 ? "cobrança" : "cobranças"}
                 </span>
                 {prazoPrioridade && (
-                  <span
-                    className={cx(
-                      "font-medium",
-                      prazoPrioridade.vencida ? "text-red-700 dark:text-red-400" : "text-suave",
-                    )}
-                  >
+                  <span className={cx("font-semibold", prazoPrioridade.vencida ? "text-[#ffc29a]" : "text-white")}>
                     {" · "}
                     {prazoPrioridade.texto.charAt(0).toLowerCase() + prazoPrioridade.texto.slice(1)}
                   </span>
                 )}
               </p>
-              {prioridade && (
-                <BotaoLink href={`/pagar/${prioridade.cobranca.id}`} className="mt-6">
-                  Pagar {aPagar.length > 1 ? "a mais antiga" : "agora"} <ArrowRight className="size-4" aria-hidden />
-                </BotaoLink>
-              )}
-            </section>
+            </div>
           ) : (
             // Momento da marca: estar em dia merece o anel da UMP, não só um número.
-            <section aria-label="Resumo" className="mt-6 flex items-center gap-4">
-              <Logo girando className="size-16 text-azul-600 dark:text-azul-300" />
+            <div className="flex items-center gap-4">
+              <Logo girando className="size-16 text-white" />
               <div>
-                <p className="font-display text-4xl leading-none font-black tracking-tight text-azul-700 dark:text-azul-200">Em dia</p>
-                <p className="mt-1.5 text-sm text-suave">
+                <p className="text-4xl leading-none font-black tracking-tight">Em dia</p>
+                <p className="mt-1.5 text-sm text-[#c9ccff]">
                   {emAnalise.length > 0
                     ? `${emAnalise.length} ${emAnalise.length === 1 ? "pagamento" : "pagamentos"} em conferência.`
                     : "Nada a pagar agora. Valeu!"}
                 </p>
               </div>
-            </section>
+            </div>
           )}
 
           {porMes.size > 0 && (
-            <section aria-labelledby="ano-titulo" className="mt-10">
-              <div className="flex items-baseline justify-between text-sm">
-                <h2 id="ano-titulo" className="text-suave">
-                  Mensalidades {ano}
-                </h2>
-                <span className="tabular-nums">
+            <div className="mt-6">
+              <div className="flex items-baseline justify-between gap-3 text-sm">
+                <h2 className="text-[#c9ccff]">Mensalidades {ano}</h2>
+                <span className="font-medium tabular-nums">
                   {pagasAno} de {porMes.size} {porMes.size === 1 ? "paga" : "pagas"}
                 </span>
               </div>
-              <ol className="mt-3 grid grid-cols-6 gap-1.5 sm:grid-cols-12 sm:gap-1">
+              <ol className="mt-3 grid grid-cols-6 gap-1.5 sm:grid-cols-12">
                 {Array.from({ length: 12 }, (_, i) => {
                   const mes = i + 1;
                   const situacao = porMes.get(mes);
@@ -154,57 +179,155 @@ export default async function PaginaInicio({ searchParams }: PageProps<"/">) {
                       <span
                         aria-hidden
                         className={cx(
-                          "h-6 w-full rounded-md",
-                          (antesDoCadastro || !situacao) && "border border-dashed border-borda",
-                          situacao === "pago" && "bg-emerald-500",
-                          situacao === "em_analise" && "bg-azul-400",
+                          "h-5.5 w-full rounded-md",
+                          (antesDoCadastro || !situacao) && "border border-dashed border-white/25 bg-white/10",
+                          situacao === "pago" && "bg-emerald-400",
+                          situacao === "em_analise" && "bg-azul-200",
                           (situacao === "pendente" || situacao === "nao_pago") &&
-                            (futura ? "bg-borda" : "bg-laranja-400"),
+                            (futura ? "bg-white/30" : "bg-laranja-500"),
                         )}
                       />
-                      <span aria-hidden className="text-[10px] text-suave capitalize">
+                      <span aria-hidden className="text-xs text-[#c9ccff] capitalize">
                         {curto}
                       </span>
                     </li>
                   );
                 })}
               </ol>
-              <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-suave" aria-hidden>
-                <Legenda cor="bg-emerald-500">Pago</Legenda>
-                <Legenda cor="bg-laranja-400">Em aberto</Legenda>
-                <Legenda cor="bg-azul-400">Em análise</Legenda>
-                <Legenda cor="bg-borda">A vencer</Legenda>
+              <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#c9ccff]" aria-hidden>
+                <Legenda cor="bg-emerald-400">Pago</Legenda>
+                <Legenda cor="bg-laranja-500">Em aberto</Legenda>
+                <Legenda cor="bg-azul-200">Em análise</Legenda>
+                <Legenda cor="bg-white/30">A vencer</Legenda>
               </p>
               {entrouEsteAno && (
-                <p className="mt-2 text-xs text-suave">
+                <p className="mt-2 text-xs text-[#c9ccff]">
                   Contando a partir de {mesLongo.format(new Date(`${mesEntrada}T00:00:00Z`))}, mês do seu cadastro.
                 </p>
               )}
-            </section>
-          )}
-        </aside>
-
-        {/* Coluna de cobranças */}
-        <div className="space-y-10">
-          <Lista titulo="Para pagar" vazio="Você não tem cobranças em aberto." itens={aPagar} hoje={hoje} />
-          {emAnalise.length > 0 && <Lista titulo="Em conferência" itens={emAnalise} hoje={hoje} />}
-
-          {futuras.length > 0 && (
-            <details className="group">
-              <summary className="flex cursor-pointer list-none items-center justify-between border-b border-borda pb-3 text-sm text-suave hover:text-texto">
-                <span>Adiantar mensalidades · {futuras.length}</span>
-                <ChevronDown className="size-4 transition group-open:rotate-180" aria-hidden />
-              </summary>
-              <ul className="divide-y divide-borda">
-                {futuras.map((i) => (
-                  <LinhaCobranca key={i.cobranca.id} item={i} hoje={hoje} />
-                ))}
-              </ul>
-            </details>
+            </div>
           )}
 
-          <InstalarApp />
-        </div>
+          {prioridade && (
+            <div className="mt-6 flex flex-wrap gap-2.5">
+              <BotaoLink href={`/pagar/${prioridade.cobranca.id}`} className="max-sm:flex-1">
+                Pagar {aPagar.length > 1 ? "a mais antiga" : "agora"} <ArrowRight className="size-4" aria-hidden />
+              </BotaoLink>
+            </div>
+          )}
+        </section>
+
+        {/* Próximo evento da agenda */}
+        <Bloco
+          titulo="Próximo evento"
+          detalhe={proximoEvento ? quandoEvento : undefined}
+          acao={
+            <Link
+              href="/calendario"
+              className="rounded text-sm font-medium text-azul-700 hover:underline dark:text-azul-300"
+            >
+              Calendário
+            </Link>
+          }
+        >
+          {proximoEvento ? (
+            <div className="rounded-[14px] border border-borda p-4">
+              <div className="flex items-start gap-3.5">
+                <EtiquetaData cobranca={{ tipo: "evento", competencia: null, vencimento: proximoEvento.data }} />
+                <div className="min-w-0 flex-1">
+                  <h3 className="text-[17px] leading-snug font-semibold break-words">{proximoEvento.titulo}</h3>
+                  <p className="mt-1 flex flex-wrap gap-x-3.5 gap-y-0.5 text-[13px] text-suave">
+                    <span className="inline-flex items-center gap-1.5 capitalize">
+                      <CalendarDays className="size-3.5" aria-hidden />
+                      {diaSemana.format(new Date(`${proximoEvento.data}T00:00:00Z`))}
+                    </span>
+                    {proximoEvento.hora && (
+                      <span className="inline-flex items-center gap-1.5">
+                        <Clock className="size-3.5" aria-hidden /> {proximoEvento.hora.slice(0, 5).replace(":", "h")}
+                      </span>
+                    )}
+                    {proximoEvento.local && (
+                      <span className="inline-flex min-w-0 items-center gap-1.5">
+                        <MapPin className="size-3.5 shrink-0" aria-hidden />
+                        <span className="truncate">{proximoEvento.local}</span>
+                      </span>
+                    )}
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-borda/60 pt-4">
+                {minhaResposta === true ? (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-sm font-semibold text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300">
+                    <Check className="size-4" aria-hidden /> Vou
+                  </span>
+                ) : minhaResposta === false ? (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-apagado px-3 py-1 text-sm font-semibold text-suave">
+                    <X className="size-4" aria-hidden /> Não vou
+                  </span>
+                ) : (
+                  <span className="text-sm text-suave">Você ainda não respondeu.</span>
+                )}
+                <BotaoLink
+                  href={`/calendario?data=${proximoEvento.data}`}
+                  variante="secundario"
+                  className="h-9 px-3.5 text-sm"
+                >
+                  {minhaResposta === null ? "Responder" : "Alterar"}
+                  <ArrowRight className="size-4" aria-hidden />
+                </BotaoLink>
+              </div>
+            </div>
+          ) : (
+            <div className="py-6 text-center">
+              <p className="font-medium">Nenhum evento marcado</p>
+              <Link
+                href="/calendario"
+                className="mt-1 inline-block rounded text-sm font-medium text-azul-700 hover:underline dark:text-azul-300"
+              >
+                Ver calendário
+              </Link>
+            </div>
+          )}
+        </Bloco>
+      </div>
+
+      {/* Cobranças */}
+      <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
+        <Lista
+          titulo="Para pagar"
+          vazio="Você não tem cobranças em aberto."
+          itens={aPagar}
+          hoje={hoje}
+          className={temLateral ? undefined : "lg:col-span-2"}
+        />
+
+        {temLateral && (
+          <div className="space-y-4">
+            {emAnalise.length > 0 && <Lista titulo="Em análise" itens={emAnalise} hoje={hoje} />}
+
+            {futuras.length > 0 && (
+              <details className="group overflow-hidden rounded-[14px] border border-borda bg-superficie">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4.5 transition hover:bg-apagado/60 sm:px-6 [&::-webkit-details-marker]:hidden">
+                  <span className="text-base font-semibold">
+                    Adiantar mensalidades
+                    <span className="ml-1.5 text-sm font-normal text-suave">· {futuras.length}</span>
+                  </span>
+                  <ChevronDown className="size-4 text-suave transition group-open:rotate-180" aria-hidden />
+                </summary>
+                <ul className="divide-y divide-borda/60 border-t border-borda/60">
+                  {futuras.map((i) => (
+                    <LinhaCobranca key={i.cobranca.id} item={i} hoje={hoje} />
+                  ))}
+                </ul>
+              </details>
+            )}
+          </div>
+        )}
+      </div>
+
+      <div className="mt-4 empty:hidden">
+        <InstalarApp />
       </div>
     </div>
   );
@@ -219,20 +342,36 @@ function Legenda({ cor, children }: { cor: string; children: React.ReactNode }) 
   );
 }
 
-function Lista({ titulo, vazio, itens, hoje }: { titulo: string; vazio?: string; itens: ItemCobranca[]; hoje: string }) {
+function Lista({
+  titulo,
+  vazio,
+  itens,
+  hoje,
+  className,
+}: {
+  titulo: string;
+  vazio?: string;
+  itens: ItemCobranca[];
+  hoje: string;
+  className?: string;
+}) {
   return (
-    <section>
-      <CabecalhoSecao titulo={titulo} detalhe={itens.length > 0 ? itens.length : undefined} />
+    <Bloco
+      titulo={titulo}
+      detalhe={itens.length > 0 ? itens.length : undefined}
+      className={cx("overflow-hidden", className)}
+      corpo={itens.length === 0 ? "px-5 pt-3 pb-5 sm:px-6" : "mt-3.5"}
+    >
       {itens.length === 0 ? (
-        <p className="py-6 text-sm text-suave">{vazio}</p>
+        <p className="text-sm text-suave">{vazio}</p>
       ) : (
-        <ul className="divide-y divide-borda">
+        <ul className="divide-y divide-borda/60 border-t border-borda/60">
           {itens.map((i) => (
             <LinhaCobranca key={i.cobranca.id} item={i} hoje={hoje} />
           ))}
         </ul>
       )}
-    </section>
+    </Bloco>
   );
 }
 
@@ -255,7 +394,7 @@ function LinhaCobranca({ item, hoje }: { item: ItemCobranca; hoje: string }) {
       <EtiquetaData cobranca={cobranca} />
       <div className="min-w-0 flex-1">
         <p className="line-clamp-2 leading-snug font-medium">{tituloCobranca(cobranca)}</p>
-        <p className={cx("truncate text-sm", status.classe)}>{status.texto}</p>
+        <p className={cx("mt-0.5 truncate text-sm", status.classe)}>{status.texto}</p>
       </div>
       <span className="font-semibold tabular-nums">{moeda(cobranca.valor)}</span>
       {podePagar && <ChevronRight className="-mr-1 size-4 shrink-0 text-suave" aria-hidden />}
@@ -267,12 +406,12 @@ function LinhaCobranca({ item, hoje }: { item: ItemCobranca; hoje: string }) {
       {podePagar ? (
         <Link
           href={`/pagar/${cobranca.id}`}
-          className="-mx-2 flex items-center gap-4 rounded-xl px-2 py-4 transition hover:bg-superficie"
+          className="flex items-center gap-3.5 px-5 py-3.5 transition hover:bg-apagado/60 focus-visible:bg-apagado/60 sm:px-6"
         >
           {conteudo}
         </Link>
       ) : (
-        <div className="flex items-center gap-4 py-4">{conteudo}</div>
+        <div className="flex items-center gap-3.5 px-5 py-3.5 sm:px-6">{conteudo}</div>
       )}
     </li>
   );

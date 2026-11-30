@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronDown, ChevronRight, Plus } from "lucide-react";
 import { EtiquetaData } from "@/components/etiqueta-data";
-import { BotaoLink, CabecalhoSecao, cx } from "@/components/ui";
+import { Bloco, BotaoLink, Titulo, cx } from "@/components/ui";
 import { exigirAdmin } from "@/lib/auth";
 import { type Cobranca } from "@/lib/cobrancas";
 import { competencia, data, hojeISO, moeda } from "@/lib/format";
@@ -53,11 +53,11 @@ export default async function PaginaCobrancas() {
     const total = Math.max(elegiveisDe(c), pagos);
     const progresso = total > 0 ? Math.round((pagos / total) * 100) : 0;
     return (
-      <li key={c.id}>
+      <li key={c.id} className="border-b border-borda/60 last:border-0">
         <Link
           href={`/admin/cobrancas/${c.id}`}
           className={cx(
-            "-mx-2 flex items-center gap-4 rounded-xl px-2 py-4 transition hover:bg-superficie",
+            "flex items-center gap-4 px-5 py-3.5 transition hover:bg-apagado/50 sm:px-[22px]",
             !c.ativa && "opacity-60",
           )}
         >
@@ -72,15 +72,22 @@ export default async function PaginaCobrancas() {
               {!c.ativa && " · Encerrada"}
             </p>
           </div>
-          <div className="w-20 shrink-0 text-right">
+          <div className="w-24 shrink-0 text-right sm:w-36">
             <p className="text-sm whitespace-nowrap tabular-nums">
-              {pagos}/{total} <span className="text-suave">pagos</span>
+              <span className="font-semibold">{pagos}</span>/{total} <span className="text-suave">pagos</span>
             </p>
-            <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-borda" aria-hidden>
+            <div
+              className="mt-1.5 h-2 overflow-hidden rounded-full bg-apagado"
+              role="progressbar"
+              aria-label="Pagos sobre elegíveis"
+              aria-valuenow={progresso}
+              aria-valuemin={0}
+              aria-valuemax={100}
+            >
               <div className="h-full rounded-full bg-emerald-500" style={{ width: `${progresso}%` }} />
             </div>
             {analise > 0 && (
-              <p className="mt-1 text-xs whitespace-nowrap text-azul-600 tabular-nums dark:text-azul-300">
+              <p className="mt-1 text-xs whitespace-nowrap text-laranja-800 tabular-nums dark:text-laranja-300">
                 {analise} em análise
               </p>
             )}
@@ -92,22 +99,27 @@ export default async function PaginaCobrancas() {
   };
 
   return (
-    <div className="space-y-8">
-      <div className="flex justify-end">
-        <BotaoLink href="/admin/cobrancas/nova" className="max-sm:w-full">
-          <Plus className="size-4" aria-hidden /> Nova cobrança
-        </BotaoLink>
-      </div>
+    <div>
+      <Titulo
+        migalha="Diretoria › Cobranças"
+        subtitulo="Eventos e mensalidades, com quantos já pagaram."
+        acao={
+          <BotaoLink href="/admin/cobrancas/nova">
+            <Plus className="size-4" aria-hidden /> Nova cobrança
+          </BotaoLink>
+        }
+      >
+        Cobranças
+      </Titulo>
 
-      <div className="min-w-0 space-y-8">
-        <section>
-          <CabecalhoSecao titulo="Eventos" detalhe={eventos.length || undefined} />
+      <div className="min-w-0 space-y-6">
+        <Bloco titulo="Eventos" detalhe={eventos.length || undefined} className="overflow-hidden" corpo={eventos.length ? "mt-4 border-t border-borda" : undefined}>
           {eventos.length ? (
-            <ul className="divide-y divide-borda">{eventos.map(linha)}</ul>
+            <ul>{eventos.map(linha)}</ul>
           ) : (
-            <p className="py-6 text-sm text-suave">Nenhum evento cadastrado.</p>
+            <p className="text-sm text-suave">Nenhum evento cadastrado.</p>
           )}
-        </section>
+        </Bloco>
 
         {anos.length ? (
           [...porAno]
@@ -117,28 +129,24 @@ export default async function PaginaCobrancas() {
               const semMembros = lista.filter((c) => elegiveisDe(c) === 0 && !contagem.has(c.id));
               const comMembros = lista.filter((c) => !semMembros.includes(c));
               return (
-                <section key={ano}>
-                  <CabecalhoSecao titulo={`Mensalidades ${ano}`} detalhe={lista.length} />
-                  <ul className="divide-y divide-borda">{comMembros.map(linha)}</ul>
+                <Bloco key={ano} titulo={`Mensalidades ${ano}`} detalhe={lista.length} className="overflow-hidden" corpo="mt-4 border-t border-borda">
+                  <ul>{comMembros.map(linha)}</ul>
                   {semMembros.length > 0 && (
                     <details className="group border-t border-borda">
-                      <summary className="flex cursor-pointer list-none items-center justify-between py-3 text-sm text-suave hover:text-texto [&::-webkit-details-marker]:hidden">
+                      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-3 text-sm text-suave transition hover:bg-apagado/50 hover:text-texto sm:px-[22px] [&::-webkit-details-marker]:hidden">
                         {semMembros.length} {semMembros.length === 1 ? "mês" : "meses"} sem membros cadastrados na época
-                        <ChevronDown className="size-4 transition group-open:rotate-180" aria-hidden />
+                        <ChevronDown className="size-4 shrink-0 transition group-open:rotate-180" aria-hidden />
                       </summary>
-                      <ul className="divide-y divide-borda">{semMembros.map(linha)}</ul>
+                      <ul className="border-t border-borda/60">{semMembros.map(linha)}</ul>
                     </details>
                   )}
-                </section>
+                </Bloco>
               );
             })
         ) : (
-          <section>
-            <CabecalhoSecao titulo={`Mensalidades ${anoAtual}`} />
-            <p className="py-6 text-sm text-suave">
-              Nenhuma mensalidade ainda. Use “Nova cobrança” e escolha Mensalidades.
-            </p>
-          </section>
+          <Bloco titulo={`Mensalidades ${anoAtual}`}>
+            <p className="text-sm text-suave">Nenhuma mensalidade ainda. Use “Nova cobrança” e escolha Mensalidades.</p>
+          </Bloco>
         )}
       </div>
     </div>

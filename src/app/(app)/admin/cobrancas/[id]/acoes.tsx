@@ -12,7 +12,7 @@ export function AcoesCobranca({ id, ativa }: { id: string; ativa: boolean }) {
   return (
     <div className="space-y-3">
       {erro && <Aviso>{erro}</Aviso>}
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2.5 max-sm:*:flex-1">
         <Botao
           variante="secundario"
           disabled={pendente}

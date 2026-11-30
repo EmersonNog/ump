@@ -113,8 +113,8 @@ export function FormComprovante({
 
       <label
         className={cx(
-          "relative flex min-h-44 cursor-pointer flex-col items-center justify-center overflow-hidden rounded-2xl border border-dashed border-borda transition hover:border-suave/60 focus-within:border-laranja-300 focus-within:ring-4 focus-within:ring-laranja-500/10 dark:focus-within:border-laranja-700",
-          arquivo ? "bg-superficie" : "bg-fundo",
+          "relative flex min-h-44 cursor-pointer flex-col items-center justify-center overflow-hidden rounded-[14px] border-2 border-dashed transition focus-within:border-laranja-500 focus-within:ring-3 focus-within:ring-laranja-500/25",
+          arquivo ? "border-borda bg-superficie" : "border-borda bg-fundo/60 hover:border-azul-300 hover:bg-azul-50/40 dark:hover:border-azul-700 dark:hover:bg-azul-950/30",
         )}
       >
         <input
@@ -135,14 +135,18 @@ export function FormComprovante({
           </>
         ) : arquivo ? (
           <span className="flex flex-col items-center gap-2 p-6 text-center">
-            <FileText className="size-6 text-suave" aria-hidden />
+            <span className="grid size-9 place-items-center rounded-[10px] bg-apagado text-suave">
+              <FileText className="size-[18px]" aria-hidden />
+            </span>
             <span className="text-sm font-medium break-all">{arquivo.name}</span>
             <span className="text-sm text-suave">Toque para trocar</span>
           </span>
         ) : (
           <span className="flex flex-col items-center gap-2 p-6 text-center">
-            <Camera className="size-6 text-suave" aria-hidden />
-            <span className="text-sm font-medium">Anexar comprovante</span>
+            <span className="grid size-9 place-items-center rounded-[10px] bg-azul-50 text-azul-700 dark:bg-azul-950/60 dark:text-azul-300">
+              <Camera className="size-[18px]" aria-hidden />
+            </span>
+            <span className="text-sm font-semibold">Anexar comprovante</span>
             <span className="text-sm text-suave">Foto, print ou PDF, até 5 MB</span>
           </span>
         )}

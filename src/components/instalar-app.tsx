@@ -60,11 +60,13 @@ export function InstalarApp({ sempreVisivel = false }: { sempreVisivel?: boolean
   return (
     <div
       className={cx(
-        "flex items-center gap-3",
-        sempreVisivel ? "py-4" : "animate-entrar rounded-2xl border border-borda bg-superficie p-4",
+        "flex items-center gap-3.5",
+        sempreVisivel ? "py-4" : "animate-entrar rounded-[14px] border border-borda bg-superficie p-4 sm:px-6",
       )}
     >
-      <Smartphone className="size-5 shrink-0 text-suave" aria-hidden />
+      <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-azul-50 text-azul-700 dark:bg-azul-950/60 dark:text-azul-200">
+        <Smartphone className="size-[18px]" aria-hidden />
+      </span>
       <div className="min-w-0 flex-1">
         <p className="font-medium">Instale o app</p>
         {ios ? (
@@ -81,7 +83,7 @@ export function InstalarApp({ sempreVisivel = false }: { sempreVisivel?: boolean
       </div>
       <div className="flex shrink-0 items-center gap-1">
         {!ios && (
-          <Botao type="button" variante="secundario" onClick={instalar}>
+          <Botao type="button" variante="secundario" className="h-9 px-3.5 text-sm" onClick={instalar}>
             Instalar
           </Botao>
         )}
@@ -90,7 +92,7 @@ export function InstalarApp({ sempreVisivel = false }: { sempreVisivel?: boolean
             type="button"
             onClick={dispensar}
             aria-label="Dispensar"
-            className="grid size-9 place-items-center rounded-full text-suave transition hover:bg-fundo hover:text-texto"
+            className="grid size-9 place-items-center rounded-lg text-suave transition hover:bg-apagado hover:text-texto"
           >
             <X className="size-4" />
           </button>

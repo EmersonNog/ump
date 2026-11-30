@@ -1,9 +1,9 @@
 "use client";
 
-import { ArrowDownUp, Pencil, Plus, Search, Trash2, X } from "lucide-react";
+import { ArrowDownRight, ArrowDownUp, ArrowUpRight, Pencil, Plus, Search, Trash2, Users, Wallet, X } from "lucide-react";
 import { useActionState, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { BotaoEnviar } from "@/components/botao-enviar";
-import { Aviso, Botao, Campo, Entrada, Selecao, cx } from "@/components/ui";
+import { Aviso, Bloco, Botao, Campo, Entrada, Selecao, Titulo, cx, segmentos, Indicador } from "@/components/ui";
 import { excluirLancamento, salvarLancamento } from "./actions";
 
 export type Lancamento = {
@@ -145,26 +145,33 @@ export function Painel({ lancamentos, socios }: { lancamentos: Lancamento[]; soc
     setOrdem((o) => ({ coluna, sentido: o.coluna === coluna ? (-o.sentido as 1 | -1) : coluna === "data" || coluna === "valor" ? -1 : 1 }));
   }
 
+  const qtdEntradas = linhas.filter((l) => l.valor > 0).length;
+  const qtdSaidas = linhas.filter((l) => l.valor < 0).length;
+  const verde = "text-emerald-700 dark:text-emerald-400";
+  const vermelho = "text-red-700 dark:text-red-400";
+
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight">Livro financeiro</h1>
-          <p className="mt-1 text-sm text-suave">
-            {!datas.length
-              ? "Nenhum lançamento ainda"
-              : f.ano
-                ? `Ano de ${f.ano} · ${lancamentos.filter((l) => l.data.startsWith(f.ano)).length} lançamentos`
-                : `${dataBR(datas[0])} a ${dataBR(datas[datas.length - 1])} · ${lancamentos.length} lançamentos`}
-          </p>
-        </div>
-        <Botao onClick={() => setEditando("novo")} className="max-sm:w-full">
-          <Plus className="size-4" aria-hidden /> Lançamento
-        </Botao>
-      </div>
+      <Titulo
+        migalha="Diretoria › Painel financeiro"
+        subtitulo={
+          !datas.length
+            ? "Nenhum lançamento ainda"
+            : f.ano
+              ? `Ano de ${f.ano} · ${lancamentos.filter((l) => l.data.startsWith(f.ano)).length} lançamentos`
+              : `${dataBR(datas[0])} a ${dataBR(datas[datas.length - 1])} · ${lancamentos.length} lançamentos`
+        }
+        acao={
+          <Botao onClick={() => setEditando("novo")}>
+            <Plus className="size-4" aria-hidden /> Lançamento
+          </Botao>
+        }
+      >
+        Livro financeiro
+      </Titulo>
 
       {/* Filtros. O ano troca o painel inteiro (totais, gráficos, conferência e lançamentos). */}
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
         <Selecao
           aria-label="Ano"
           value={f.ano}
@@ -225,39 +232,57 @@ export function Painel({ lancamentos, socios }: { lancamentos: Lancamento[]; soc
               key={c.chave}
               type="button"
               onClick={() => alterar({ [c.chave]: "" })}
-              className="inline-flex items-center gap-1.5 rounded-full bg-azul-50 px-3 py-1 text-sm font-medium text-azul-800 dark:bg-azul-950/70 dark:text-azul-200"
+              className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-azul-50 px-3 py-1 text-[13px] font-medium text-azul-800 dark:bg-azul-950/70 dark:text-azul-200"
             >
-              {c.texto} <X className="size-3.5" aria-hidden />
+              <span className="truncate">{c.texto}</span> <X className="size-3.5 shrink-0" aria-hidden />
             </button>
           ))}
-          <button type="button" onClick={() => alterar(VAZIO)} className="text-sm font-medium text-suave hover:text-texto">
+          <button type="button" onClick={() => alterar(VAZIO)} className="text-[13px] font-medium text-suave hover:text-texto">
             Limpar filtros
           </button>
         </div>
       )}
 
       {/* Totais */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-        <Indicador rotulo="Entradas" valor={moeda(entradas)} classe="text-emerald-700 dark:text-emerald-400" />
-        <Indicador rotulo="Saídas" valor={moeda(saidas)} classe="text-red-700 dark:text-red-400" />
+      <div className="grid grid-cols-1 gap-4 min-[430px]:grid-cols-2 lg:grid-cols-4">
+        <Indicador
+          rotulo="Entradas"
+          valor={moeda(entradas)}
+          classeValor={verde}
+          detalhe={`${qtdEntradas} lançamentos`}
+          Icone={ArrowUpRight}
+          cor="bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400"
+        />
+        <Indicador
+          rotulo="Saídas"
+          valor={moeda(saidas)}
+          classeValor={vermelho}
+          detalhe={`${qtdSaidas} lançamentos`}
+          Icone={ArrowDownRight}
+          cor="bg-red-50 text-red-700 dark:bg-red-950/50 dark:text-red-400"
+        />
         <Indicador
           rotulo="Saldo do período"
           valor={moeda(entradas - saidas)}
-          classe={entradas - saidas < 0 ? "text-red-700 dark:text-red-400" : "text-emerald-700 dark:text-emerald-400"}
+          classeValor={entradas - saidas < 0 ? vermelho : "text-azul-700 dark:text-azul-300"}
+          detalhe={`${linhas.length} lançamentos no filtro`}
+          Icone={Wallet}
+          cor="bg-azul-50 text-azul-700 dark:bg-azul-950/60 dark:text-azul-300"
         />
         <Indicador
           rotulo="Entradas de sócios"
           valor={moeda(deSocios)}
           detalhe={`${entradas ? Math.round((deSocios / entradas) * 100) : 0}% das entradas`}
+          Icone={Users}
+          cor="bg-laranja-50 text-laranja-800 dark:bg-laranja-950/50 dark:text-laranja-300"
         />
-        <Indicador rotulo="Lançamentos" valor={String(linhas.length)} className="col-span-2 lg:col-span-1" />
       </div>
 
       {/* Gráficos por mês */}
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Bloco titulo="Entradas e saídas por mês" detalhe="Toque num mês para filtrar">
+      <div className="grid gap-4 lg:grid-cols-[1.3fr_1fr]">
+        <Bloco titulo="Entradas e saídas por mês" detalhe="toque num mês para filtrar">
           <div className="-mx-1 overflow-x-auto px-1 [scrollbar-width:thin]">
-            <div className="flex h-48 items-end gap-1" style={{ minWidth: meses.length * 20 }}>
+            <div className="flex h-52 items-end gap-1" style={{ minWidth: meses.length * 20 }}>
               {meses.map((x, i) => {
                 const maior = Math.max(1, ...meses.map((y) => Math.max(y.e, y.s)));
                 return (
@@ -266,17 +291,18 @@ export function Painel({ lancamentos, socios }: { lancamentos: Lancamento[]; soc
                     type="button"
                     onClick={() => alternar("mes", x.m)}
                     title={`${rotuloMes(x.m)} · entradas ${moeda(x.e)} · saídas ${moeda(x.s)}`}
+                    aria-pressed={f.mes === x.m}
                     className={cx(
                       "flex h-full min-w-0 flex-1 flex-col items-center gap-1.5 rounded-lg pt-1 transition",
-                      f.mes === x.m ? "bg-azul-50 dark:bg-azul-950/70" : "hover:bg-fundo",
+                      f.mes === x.m ? "bg-azul-50 dark:bg-azul-950/70" : "hover:bg-apagado",
                       f.mes && f.mes !== x.m && "opacity-45",
                     )}
                   >
                     <span className="flex w-full flex-1 items-end justify-center gap-0.5">
-                      <span className="w-full max-w-2.5 rounded-t-sm bg-emerald-500" style={{ height: `${(x.e / maior) * 100}%` }} />
-                      <span className="w-full max-w-2.5 rounded-t-sm bg-laranja-500" style={{ height: `${(x.s / maior) * 100}%` }} />
+                      <span className="w-full max-w-2.5 rounded-t-[3px] bg-azul-600 dark:bg-azul-400" style={{ height: `${(x.e / maior) * 100}%` }} />
+                      <span className="w-full max-w-2.5 rounded-t-[3px] bg-laranja-500" style={{ height: `${(x.s / maior) * 100}%` }} />
                     </span>
-                    <span className="pb-1 text-center text-[10px] leading-tight whitespace-nowrap text-suave">
+                    <span className={cx("pb-1 text-center text-[11px] leading-tight whitespace-nowrap", f.mes === x.m ? "font-bold text-texto" : "text-suave")}>
                       {MESES[Number(x.m.slice(5, 7)) - 1]}
                       {/* Ano só no primeiro mês e em janeiro, para não amontoar. */}
                       <span className="block h-3 font-semibold">{i === 0 || x.m.endsWith("-01") ? x.m.slice(0, 4) : ""}</span>
@@ -286,8 +312,8 @@ export function Painel({ lancamentos, socios }: { lancamentos: Lancamento[]; soc
               })}
             </div>
           </div>
-          <div className="mt-3 flex gap-4 text-xs text-suave">
-            <Legenda cor="bg-emerald-500">Entradas</Legenda>
+          <div className="mt-3 flex gap-4 text-[13px] text-suave">
+            <Legenda cor="bg-azul-600 dark:bg-azul-400">Entradas</Legenda>
             <Legenda cor="bg-laranja-500">Saídas</Legenda>
           </div>
         </Bloco>
@@ -297,7 +323,7 @@ export function Painel({ lancamentos, socios }: { lancamentos: Lancamento[]; soc
       </div>
 
       {/* Categorias, formas e sócios */}
-      <div className="inline-flex rounded-xl border border-borda bg-fundo p-1" role="tablist" aria-label="Ver categorias de">
+      <div className={segmentos.grupo} role="tablist" aria-label="Ver categorias de">
         {(["saida", "entrada"] as const).map((v) => (
           <button
             key={v}
@@ -305,32 +331,29 @@ export function Painel({ lancamentos, socios }: { lancamentos: Lancamento[]; soc
             role="tab"
             aria-selected={visao === v}
             onClick={() => setVisao(v)}
-            className={cx(
-              "h-9 rounded-lg px-4 text-sm transition",
-              visao === v ? "bg-superficie font-semibold text-texto shadow-sm ring-1 ring-borda" : "text-suave hover:text-texto",
-            )}
+            className={cx(segmentos.item, visao === v && segmentos.ativo)}
           >
             {v === "saida" ? "Saídas" : "Entradas"}
           </button>
         ))}
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
-        <Bloco titulo="Categorias">
+        <Bloco titulo="Categorias" detalhe={visao === "saida" ? "saídas" : "entradas"}>
           <Rosca itens={categorias} selecionado={f.categoria} aoEscolher={(k) => alternar("categoria", k)} />
           <ListaBarras
             itens={categorias}
             selecionado={f.categoria}
             aoEscolher={(k) => alternar("categoria", k)}
-            cor={visao === "entrada" ? "bg-emerald-500" : "bg-laranja-500"}
+            cor={visao === "entrada" ? "bg-azul-600 dark:bg-azul-400" : "bg-laranja-500"}
           />
         </Bloco>
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           <Bloco titulo="Forma de pagamento">
             <ListaBarras
               itens={formas}
               selecionado={f.forma}
               aoEscolher={(k) => alternar("forma", k)}
-              cor={visao === "entrada" ? "bg-emerald-500" : "bg-laranja-500"}
+              cor={visao === "entrada" ? "bg-azul-600 dark:bg-azul-400" : "bg-laranja-500"}
             />
           </Bloco>
           <Bloco titulo="Sócios com ID" detalhe="10 maiores">
@@ -340,7 +363,7 @@ export function Painel({ lancamentos, socios }: { lancamentos: Lancamento[]; soc
                 selecionado={f.socio}
                 aoEscolher={(k) => alternar("socio", k)}
                 rotulo={(k) => `${k} · ${socios[k] ?? ""}`}
-                cor={visao === "entrada" ? "bg-emerald-500" : "bg-laranja-500"}
+                cor={visao === "entrada" ? "bg-azul-600 dark:bg-azul-400" : "bg-laranja-500"}
               />
             ) : (
               <p className="py-4 text-sm text-suave">Nenhum sócio neste filtro.</p>
@@ -350,8 +373,7 @@ export function Painel({ lancamentos, socios }: { lancamentos: Lancamento[]; soc
       </div>
 
       {/* Conferência */}
-      <section>
-        <h2 className="mb-3 text-sm font-semibold">Conferência antes da auditoria</h2>
+      <Bloco titulo="Conferência antes da auditoria" detalhe="toque para filtrar">
         <div className="grid gap-3 sm:grid-cols-3">
           {ALERTAS.map((a) => {
             const itens = baseAlertas.filter((l) => testaAlerta(l, a.chave));
@@ -363,12 +385,12 @@ export function Painel({ lancamentos, socios }: { lancamentos: Lancamento[]; soc
                 onClick={() => alternar("alerta", a.chave)}
                 aria-pressed={ativo}
                 className={cx(
-                  "rounded-2xl border p-4 text-left transition",
-                  ativo ? "border-laranja-500 bg-laranja-50 dark:bg-laranja-950/40" : "border-borda bg-superficie hover:border-laranja-300",
+                  "rounded-xl border p-4 text-left transition",
+                  ativo ? "border-laranja-500 bg-laranja-50 dark:bg-laranja-950/40" : "border-borda hover:border-laranja-300 hover:bg-apagado/50",
                 )}
               >
                 <p className="flex items-baseline gap-2">
-                  <span className="font-display text-2xl font-bold text-laranja-700 tabular-nums dark:text-laranja-300">{itens.length}</span>
+                  <span className="text-2xl font-bold tracking-tight text-laranja-700 tabular-nums dark:text-laranja-300">{itens.length}</span>
                   <span className="text-sm text-suave tabular-nums">{moeda(Math.abs(soma(itens)))}</span>
                 </p>
                 <p className="mt-1 text-sm font-semibold">{a.titulo}</p>
@@ -377,57 +399,60 @@ export function Painel({ lancamentos, socios }: { lancamentos: Lancamento[]; soc
             );
           })}
         </div>
-      </section>
+      </Bloco>
 
       {/* Lançamentos */}
-      <section>
-        <h2 className="mb-3 text-sm font-semibold">
-          Lançamentos <span className="font-normal text-suave">({linhas.length})</span>
-        </h2>
+      <Bloco titulo="Lançamentos" detalhe={linhas.length} corpo="pt-4 pb-2">
         {linhas.length === 0 ? (
-          <p className="rounded-2xl border border-borda bg-superficie py-10 text-center text-sm text-suave">Nenhum lançamento neste filtro.</p>
+          <p className="border-t border-borda py-10 text-center text-sm text-suave">Nenhum lançamento neste filtro.</p>
         ) : (
           <>
             {/* Celular */}
-            <ul className="divide-y divide-borda rounded-2xl border border-borda bg-superficie md:hidden">
+            <ul className="divide-y divide-borda/60 border-t border-borda md:hidden">
               {visiveis.map((l) => (
-                <li key={l.id} className="flex items-start gap-3 px-4 py-3">
+                <li key={l.id} className="flex items-start gap-3 px-5 py-3">
                   <div className="min-w-0 flex-1">
-                    <p className="line-clamp-2 font-medium">
+                    <p className="line-clamp-2 text-sm font-medium">
                       {l.detalhes}
                       {duplicados.has(l.id) && <EtiquetaDuplicado />}
                     </p>
-                    <p className="mt-0.5 truncate text-xs text-suave">
-                      {dataBR(l.data)} · {l.categoria} · {l.forma}
-                      {l.socio ? ` · ${l.socio}` : ""}
+                    <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-suave">
+                      <span className="tabular-nums">{dataBR(l.data)}</span>
+                      <SeloCategoria>{l.categoria}</SeloCategoria>
+                      <span>
+                        {l.forma}
+                        {l.socio ? ` · ${l.socio}` : ""}
+                      </span>
                     </p>
                   </div>
                   <div className="flex shrink-0 flex-col items-end gap-1">
-                    <span className={cx("font-semibold tabular-nums", l.valor < 0 ? "text-red-700 dark:text-red-400" : "text-emerald-700 dark:text-emerald-400")}>
-                      {moeda(l.valor)}
-                    </span>
+                    <span className={cx("text-sm font-semibold tabular-nums", l.valor < 0 ? vermelho : verde)}>{moeda(l.valor)}</span>
                     <AcoesLancamento lancamento={l} aoEditar={() => setEditando(l)} />
                   </div>
                 </li>
               ))}
             </ul>
             {/* Computador */}
-            <div className="hidden overflow-hidden rounded-2xl border border-borda bg-superficie md:block">
+            <div className="hidden overflow-x-auto md:block">
               <table className="w-full text-sm">
-                <thead className="border-b border-borda text-left text-xs text-suave">
+                <thead className="border-y border-borda bg-fundo/60 text-left text-xs font-semibold text-suave">
                   <tr>
                     {(
                       [
                         ["data", "Data"],
                         ["detalhes", "Detalhes"],
-                        ["socio", "ID"],
+                        ["socio", "Sócio"],
                         ["categoria", "Categoria"],
                         ["forma", "Pagamento"],
                         ["origem", "Origem"],
                         ["valor", "Valor"],
                       ] as [Coluna, string][]
                     ).map(([coluna, rotulo]) => (
-                      <th key={coluna} className={cx("px-3 py-2.5 font-medium", coluna === "valor" && "text-right")}>
+                      <th
+                        key={coluna}
+                        aria-sort={ordem.coluna === coluna ? (ordem.sentido === 1 ? "ascending" : "descending") : undefined}
+                        className={cx("px-3 py-2.5 font-semibold first:pl-[22px]", coluna === "valor" && "text-right")}
+                      >
                         <button
                           type="button"
                           onClick={() => ordenarPor(coluna)}
@@ -438,34 +463,31 @@ export function Painel({ lancamentos, socios }: { lancamentos: Lancamento[]; soc
                         </button>
                       </th>
                     ))}
-                    <th className="w-20 px-3 py-2.5">
+                    <th className="w-20 py-2.5 pr-[22px] pl-3">
                       <span className="sr-only">Ações</span>
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-borda">
+                <tbody>
                   {visiveis.map((l) => (
-                    <tr key={l.id} className="hover:bg-fundo/60">
-                      <td className="px-3 py-2.5 whitespace-nowrap tabular-nums">{dataBR(l.data)}</td>
-                      <td className="px-3 py-2.5">
+                    <tr key={l.id} className="border-b border-borda/60 last:border-b-0 hover:bg-apagado/40">
+                      <td className="py-3 pr-3 pl-[22px] whitespace-nowrap tabular-nums">{dataBR(l.data)}</td>
+                      <td className="px-3 py-3">
                         {l.detalhes}
                         {duplicados.has(l.id) && <EtiquetaDuplicado />}
                       </td>
-                      <td className="px-3 py-2.5 whitespace-nowrap text-suave" title={l.socio ? socios[l.socio] : undefined}>
+                      <td className="px-3 py-3 whitespace-nowrap text-suave" title={l.socio ? socios[l.socio] : undefined}>
                         {l.socio ?? "–"}
                       </td>
-                      <td className="px-3 py-2.5">{l.categoria}</td>
-                      <td className="px-3 py-2.5 whitespace-nowrap">{l.forma}</td>
-                      <td className="px-3 py-2.5 whitespace-nowrap">{l.origem}</td>
-                      <td
-                        className={cx(
-                          "px-3 py-2.5 text-right font-medium whitespace-nowrap tabular-nums",
-                          l.valor < 0 ? "text-red-700 dark:text-red-400" : "text-emerald-700 dark:text-emerald-400",
-                        )}
-                      >
+                      <td className="px-3 py-3">
+                        <SeloCategoria>{l.categoria}</SeloCategoria>
+                      </td>
+                      <td className="px-3 py-3 whitespace-nowrap">{l.forma}</td>
+                      <td className="px-3 py-3 whitespace-nowrap text-suave">{l.origem}</td>
+                      <td className={cx("px-3 py-3 text-right font-semibold whitespace-nowrap tabular-nums", l.valor < 0 ? vermelho : verde)}>
                         {moeda(l.valor)}
                       </td>
-                      <td className="px-2 py-1.5">
+                      <td className="py-1.5 pr-[22px] pl-2">
                         <AcoesLancamento lancamento={l} aoEditar={() => setEditando(l)} />
                       </td>
                     </tr>
@@ -474,7 +496,7 @@ export function Painel({ lancamentos, socios }: { lancamentos: Lancamento[]; soc
               </table>
             </div>
             {visiveis.length < linhas.length && (
-              <div className="mt-3 text-center">
+              <div className="border-t border-borda py-3 text-center">
                 <Botao variante="secundario" onClick={() => setPagina((p) => p + 1)}>
                   Mostrar mais ({linhas.length - visiveis.length} restantes)
                 </Botao>
@@ -482,11 +504,11 @@ export function Painel({ lancamentos, socios }: { lancamentos: Lancamento[]; soc
             )}
           </>
         )}
-        <p className="mt-4 text-xs text-suave">
-          Entrada = valor positivo; saída = valor negativo. “Livro” = lançamento da tesouraria; “App” = comprovante aprovado no app,
-          lançado sozinho. O ID identifica o sócio na lista de sócios.
-        </p>
-      </section>
+      </Bloco>
+      <p className="text-xs text-suave">
+        Entrada = valor positivo; saída = valor negativo. “Livro” = lançamento da tesouraria; “App” = comprovante aprovado no app,
+        lançado sozinho. O ID identifica o sócio na lista de sócios.
+      </p>
 
       {editando && (
         <DialogoLancamento
@@ -501,25 +523,12 @@ export function Painel({ lancamentos, socios }: { lancamentos: Lancamento[]; soc
   );
 }
 
-function Indicador({ rotulo, valor, detalhe, classe, className }: { rotulo: string; valor: string; detalhe?: string; classe?: string; className?: string }) {
+function SeloCategoria({ children }: { children: React.ReactNode }) {
   return (
-    <div className={cx("rounded-2xl border border-borda bg-superficie p-4", className)}>
-      <p className="text-xs text-suave">{rotulo}</p>
-      <p className={cx("mt-1 font-display text-xl font-bold tracking-tight tabular-nums sm:text-2xl", classe)}>{valor}</p>
-      {detalhe && <p className="mt-0.5 text-xs text-suave">{detalhe}</p>}
-    </div>
-  );
-}
-
-function Bloco({ titulo, detalhe, children }: { titulo: string; detalhe?: string; children: React.ReactNode }) {
-  return (
-    <section className="min-w-0 rounded-2xl border border-borda bg-superficie p-4 sm:p-5">
-      <div className="mb-4 flex items-baseline justify-between gap-3">
-        <h2 className="text-sm font-semibold">{titulo}</h2>
-        {detalhe && <span className="text-xs text-suave">{detalhe}</span>}
-      </div>
+    <span className="inline-flex max-w-48 items-center gap-1.5 truncate rounded-full bg-azul-50 px-2.5 py-0.5 text-xs font-semibold text-azul-800 dark:bg-azul-950/60 dark:text-azul-200">
+      <span className="size-1.5 shrink-0 rounded-full bg-azul-600 dark:bg-azul-300" aria-hidden />
       {children}
-    </section>
+    </span>
   );
 }
 
@@ -597,7 +606,7 @@ function SaldoAcumulado({
             Saldo em {rotuloMes(mes.m)}
             {indice < 0 && " (final)"}
           </p>
-          <p className={cx("font-display text-2xl font-bold tracking-tight tabular-nums", cor(pontos[foco]))}>{moeda(pontos[foco])}</p>
+          <p className={cx("text-2xl font-bold tracking-tight tabular-nums", cor(pontos[foco]))}>{moeda(pontos[foco])}</p>
         </div>
         <dl className="flex gap-4 text-xs tabular-nums">
           <div>
@@ -715,7 +724,7 @@ function SaldoAcumulado({
             style={{ left: `clamp(70px, ${(X(ativo) / L) * 100}%, calc(100% - 70px))` }}
           >
             <p className="font-semibold">{rotuloMes(meses[ativo].m)}</p>
-            <p className={cx("font-display text-sm font-bold tabular-nums", cor(pontos[ativo]))}>{moeda(pontos[ativo])}</p>
+            <p className={cx("text-sm font-bold tabular-nums", cor(pontos[ativo]))}>{moeda(pontos[ativo])}</p>
             <p className="text-suave">Toque para filtrar</p>
           </div>
         )}
@@ -798,13 +807,13 @@ function ListaBarras({
             aria-pressed={selecionado === x.k}
             className={cx(
               "grid w-full grid-cols-[minmax(0,9rem)_1fr_auto] items-center gap-3 rounded-lg px-2 py-1.5 text-left text-sm transition sm:grid-cols-[minmax(0,12rem)_1fr_auto]",
-              selecionado === x.k ? "bg-azul-50 dark:bg-azul-950/70" : "hover:bg-fundo",
+              selecionado === x.k ? "bg-azul-50 dark:bg-azul-950/70" : "hover:bg-apagado/60",
             )}
           >
             <span className="truncate" title={rotulo(x.k)}>
               {rotulo(x.k)}
             </span>
-            <span className="h-2 overflow-hidden rounded-full bg-fundo">
+            <span className="h-2 overflow-hidden rounded-full bg-apagado">
               <span className={cx("block h-full rounded-full", cor)} style={{ width: `${(x.v / maior) * 100}%` }} />
             </span>
             <span className="text-xs text-suave tabular-nums">{moeda(x.v)}</span>
@@ -856,7 +865,7 @@ function AcoesLancamento({ lancamento, aoEditar }: { lancamento: Lancamento; aoE
         type="button"
         onClick={aoEditar}
         aria-label={`Editar ${lancamento.detalhes}`}
-        className="grid size-8 place-items-center rounded-full text-suave transition hover:bg-fundo hover:text-texto"
+        className="grid size-8 place-items-center rounded-full text-suave transition hover:bg-apagado hover:text-texto"
       >
         <Pencil className="size-3.5" aria-hidden />
       </button>
@@ -866,7 +875,7 @@ function AcoesLancamento({ lancamento, aoEditar }: { lancamento: Lancamento; aoE
         disabled={lancamento.doApp}
         title={lancamento.doApp ? "Veio de um comprovante aprovado: para tirar, mude o comprovante para “não pago” ou “em análise”." : undefined}
         aria-label={`Excluir ${lancamento.detalhes}`}
-        className="grid size-8 place-items-center rounded-full text-suave transition hover:bg-fundo hover:text-red-700 disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-suave"
+        className="grid size-8 place-items-center rounded-full text-suave transition hover:bg-apagado hover:text-red-700 disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-suave"
       >
         <Trash2 className="size-3.5" aria-hidden />
       </button>
@@ -900,18 +909,18 @@ function DialogoLancamento({
     <dialog
       ref={ref}
       onClose={aoFechar}
-      className="m-auto w-[min(32rem,calc(100%-2rem))] rounded-2xl border border-borda bg-superficie p-0 text-texto shadow-2xl backdrop:bg-azul-950/40"
+      className="m-auto w-[min(32rem,calc(100%-2rem))] rounded-[14px] border border-borda bg-superficie p-0 text-texto shadow-2xl backdrop:bg-azul-950/40"
     >
-      <form action={acao} className="space-y-4 p-5">
+      <form action={acao} className="space-y-4 p-5 sm:p-6">
         <div className="flex items-center justify-between">
-          <h2 className="font-display text-lg font-bold">{lancamento ? "Editar lançamento" : "Novo lançamento"}</h2>
-          <button type="button" onClick={() => ref.current?.close()} aria-label="Fechar" className="grid size-9 place-items-center rounded-full text-suave hover:bg-fundo">
+          <h2 className="text-lg font-semibold">{lancamento ? "Editar lançamento" : "Novo lançamento"}</h2>
+          <button type="button" onClick={() => ref.current?.close()} aria-label="Fechar" className="grid size-9 place-items-center rounded-full text-suave hover:bg-apagado">
             <X className="size-5" aria-hidden />
           </button>
         </div>
         {estado.erro && <Aviso>{estado.erro}</Aviso>}
         {lancamento && <input type="hidden" name="id" value={lancamento.id} />}
-        <fieldset className="grid grid-cols-2 gap-1 rounded-xl border border-borda bg-fundo p-1">
+        <fieldset className="grid grid-cols-2 gap-1 rounded-[10px] bg-apagado p-1">
           <legend className="sr-only">Tipo</legend>
           {(
             [

@@ -24,10 +24,10 @@ function CampoLogin({
 
   return (
     <div className="space-y-1.5">
-      <label htmlFor={id} className="block pl-1 text-[13px] font-semibold text-texto/80">
+      <label htmlFor={id} className="block text-sm font-medium">
         {rotulo}
       </label>
-      <div className="group relative flex items-center rounded-2xl border border-borda bg-fundo transition focus-within:border-laranja-500 focus-within:bg-superficie focus-within:ring-2 focus-within:ring-laranja-500/35">
+      <div className="group relative flex items-center rounded-lg border border-borda bg-superficie transition hover:border-suave/40 focus-within:border-laranja-500 focus-within:ring-3 focus-within:ring-laranja-500/25">
         <Icone
           aria-hidden
           className="pointer-events-none absolute left-4 size-[18px] text-suave transition group-focus-within:text-laranja-600"
@@ -36,7 +36,7 @@ function CampoLogin({
           id={id}
           type={senha && visivel ? "text" : type}
           className={cx(
-            "h-12 w-full rounded-2xl bg-transparent pl-11 text-[15px] outline-none placeholder:text-suave focus-visible:outline-none",
+            "h-12 w-full rounded-lg bg-transparent pl-11 text-[15px] outline-none placeholder:text-suave/80 focus-visible:outline-none",
             senha ? "pr-12" : "pr-4",
           )}
           {...props}
@@ -46,13 +46,13 @@ function CampoLogin({
             type="button"
             onClick={() => setVisivel((v) => !v)}
             aria-label={visivel ? "Ocultar senha" : "Mostrar senha"}
-            className="absolute right-2 grid size-9 place-items-center rounded-xl text-suave transition hover:bg-laranja-50 hover:text-texto dark:hover:bg-laranja-950"
+            className="absolute right-2 grid size-9 place-items-center rounded-md text-suave transition hover:bg-apagado hover:text-texto"
           >
             {visivel ? <EyeOff className="size-[18px]" /> : <Eye className="size-[18px]" />}
           </button>
         )}
       </div>
-      {dica && <p className="pl-1 text-xs text-suave">{dica}</p>}
+      {dica && <p className="text-xs text-suave">{dica}</p>}
     </div>
   );
 }
@@ -91,7 +91,7 @@ export function FormEntrar({ voltar, aviso }: { voltar: string; aviso?: string }
           Esqueci minha senha
         </Link>
       </div>
-      <BotaoEnviar className="w-full">Entrar</BotaoEnviar>
+      <BotaoEnviar className="h-12 w-full text-base">Entrar</BotaoEnviar>
       <p className="text-center text-sm text-suave">
         Primeira vez aqui?{" "}
         <Link href="/cadastrar" className="font-semibold text-azul-700 underline-offset-4 hover:underline dark:text-azul-300">
@@ -144,7 +144,7 @@ export function FormCadastrar() {
         required
         minLength={8}
       />
-      <BotaoEnviar className="w-full">Criar conta</BotaoEnviar>
+      <BotaoEnviar className="h-12 w-full text-base">Criar conta</BotaoEnviar>
       <p className="text-center text-sm text-suave">
         Já tem conta?{" "}
         <Link href="/entrar" className="font-semibold text-azul-700 underline-offset-4 hover:underline dark:text-azul-300">
