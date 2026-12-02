@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { AnoAtual } from "@/components/ano-atual";
 import { BotaoTema } from "@/components/tema";
 import { LogoUmp } from "@/components/logo-ump";
 import { Painel3D } from "./painel-3d";
@@ -45,7 +46,9 @@ export default function LayoutAuth({ children }: { children: ReactNode }) {
             </blockquote>
             <figcaption className="mt-1 text-xs font-semibold text-texto/70">1 Timóteo 4.12</figcaption>
           </figure>
-          <p className="mt-4 border-t border-borda pt-3 text-[11px] text-suave">© {new Date().getFullYear()} UMP Jóquei</p>
+          <p className="mt-4 border-t border-borda pt-3 text-[11px] text-suave">
+            © <AnoAtual /> UMP Jóquei
+          </p>
         </footer>
       </section>
     </div>
