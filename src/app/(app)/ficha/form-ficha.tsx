@@ -24,7 +24,7 @@ const ETAPAS: { titulo: string; subtitulo: string; campos: CampoEscolha[]; texto
 ];
 
 /** Campo de escolha em cartão clicável (rádio estilizado). */
-function PerguntaEscolha({ p, atual }: { p: Pergunta; atual?: string }) {
+function PerguntaEscolha({ p, atual, obrigatoria }: { p: Pergunta; atual?: string; obrigatoria: boolean }) {
   const comDetalhe = p.opcoes.some((o) => o.detalhe);
   return (
     <fieldset className="min-w-0 rounded-[14px] border border-borda bg-superficie px-5 pt-4.5 pb-5 sm:px-6 sm:pb-6">
@@ -40,7 +40,7 @@ function PerguntaEscolha({ p, atual }: { p: Pergunta; atual?: string }) {
               name={p.campo}
               value={o.valor}
               defaultChecked={atual === o.valor}
-              required
+              required={obrigatoria}
               className="mt-0.5 size-4 shrink-0 accent-azul-600"
             />
             <span className="min-w-0">
@@ -129,7 +129,7 @@ export function FormFicha({ ficha, nomeSugerido }: { ficha: Ficha | null; nomeSu
         </Bloco>
         {ETAPAS[0].campos.map((campo) => {
           const p = PERGUNTAS.find((x) => x.campo === campo)!;
-          return <PerguntaEscolha key={campo} p={p} atual={ficha ? valorDe(ficha, campo) : undefined} />;
+          return <PerguntaEscolha key={campo} p={p} atual={ficha ? valorDe(ficha, campo) : undefined} obrigatoria={etapa === 0} />;
         })}
       </div>
 
@@ -137,7 +137,7 @@ export function FormFicha({ ficha, nomeSugerido }: { ficha: Ficha | null; nomeSu
       <div className={cx(etapa !== 1 && "hidden")} aria-hidden={etapa !== 1}>
         {ETAPAS[1].campos.map((campo) => {
           const p = PERGUNTAS.find((x) => x.campo === campo)!;
-          return <PerguntaEscolha key={campo} p={p} atual={ficha ? valorDe(ficha, campo) : undefined} />;
+          return <PerguntaEscolha key={campo} p={p} atual={ficha ? valorDe(ficha, campo) : undefined} obrigatoria={etapa === 1} />;
         })}
         <Bloco titulo="Há deficiências ou necessidades não mencionadas?">
           <p className="-mt-2 mb-3 text-sm text-suave">Se sim, descreva. Se não, escreva “Não”.</p>
