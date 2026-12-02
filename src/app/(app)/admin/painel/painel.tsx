@@ -29,7 +29,7 @@ type Filtros = {
   mes: string;
   categoria: string;
   busca: string;
-  alerta: "" | "semCategoria" | "semForma" | "duplicado";
+  alerta: "" | "semCategoria" | "semForma";
 };
 type Ignorar = Partial<Record<keyof Filtros, true>>;
 type Coluna = "data" | "detalhes" | "socio" | "categoria" | "forma" | "origem" | "valor";
@@ -44,7 +44,6 @@ const PALETA = ["#0027CA", "#FF6600", "#12B76A", "#6F8BFF", "#F59E0B", "#8B5CF6"
 const ALERTAS = [
   { chave: "semCategoria", titulo: "Sem categoria", detalhe: "Lançamentos em branco ou “??”" },
   { chave: "semForma", titulo: "Sem forma de pagamento", detalhe: "Campo não informado" },
-  { chave: "duplicado", titulo: "Possíveis duplicados", detalhe: "Mesma data, descrição e valor" },
 ] as const;
 const POR_PAGINA = 60;
 
@@ -76,7 +75,7 @@ export function Painel({ lancamentos, socios }: { lancamentos: Lancamento[]; soc
   }, [lancamentos]);
 
   const testaAlerta = (l: Lancamento, a: Filtros["alerta"]) =>
-    a === "semCategoria" ? l.categoria === "Sem categoria" : a === "semForma" ? l.forma === "Não informado" : duplicados.has(l.id);
+    a === "semCategoria" ? l.categoria === "Sem categoria" : l.forma === "Não informado";
 
   /** Aplica os filtros; `ignorar` deixa de fora os que o próprio gráfico controla. */
   function passa(l: Lancamento, ignorar: Ignorar = {}) {
@@ -374,7 +373,7 @@ export function Painel({ lancamentos, socios }: { lancamentos: Lancamento[]; soc
 
       {/* Conferência */}
       <Bloco titulo="Conferência antes da auditoria" detalhe="toque para filtrar">
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2">
           {ALERTAS.map((a) => {
             const itens = baseAlertas.filter((l) => testaAlerta(l, a.chave));
             const ativo = f.alerta === a.chave;
