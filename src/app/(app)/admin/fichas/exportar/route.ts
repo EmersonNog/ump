@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import * as XLSX from "xlsx";
 import { exigirAdmin } from "@/lib/auth";
-import { PERGUNTAS, rotuloDe, valorDe, type CampoEscolha, type Ficha } from "@/lib/ficha";
+import { PERGUNTAS, rotuloDe, valorDe, type CampoEscolha } from "@/lib/ficha";
 
 const dataCurta = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "America/Sao_Paulo" });
 

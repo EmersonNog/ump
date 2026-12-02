@@ -4,8 +4,8 @@ import { BellRing, ChevronDown, ClipboardCheck, ClipboardX, Download } from "luc
 import { Bloco, BotaoLink, Indicador, Titulo, Vazio, cx, segmentos } from "@/components/ui";
 import { exigirAdmin } from "@/lib/auth";
 import { PERGUNTAS, fichaPendente, rotuloDe, valorDe, type Ficha } from "@/lib/ficha";
+import { GraficoResumo } from "./grafico-resumo";
 import { BotaoCampanha } from "./botao-campanha";
-
 export const metadata: Metadata = { title: "Fichas cadastrais" };
 
 const FILTROS = [
@@ -158,35 +158,7 @@ export default async function PaginaFichas({ searchParams }: PageProps<"/admin/f
           {preenchidas.length === 0 ? (
             <Vazio titulo="Nenhuma ficha ainda">O resumo aparece quando os membros começarem a responder.</Vazio>
           ) : (
-            <div className="space-y-5">
-              {PERGUNTAS.map((p) => {
-                const total = preenchidas.length;
-                const contas = p.opcoes
-                  .map((o) => ({ ...o, n: preenchidas.filter((l) => valorDe(l.ficha, p.campo) === o.valor).length }))
-                  .filter((o) => o.n > 0)
-                  .sort((a, b) => b.n - a.n);
-                return (
-                  <div key={p.campo}>
-                    <p className="mb-2 text-sm font-semibold">{p.titulo}</p>
-                    <ul className="space-y-1.5">
-                      {contas.map((o) => (
-                        <li key={o.valor} className="text-[13px]">
-                          <div className="mb-1 flex justify-between gap-3">
-                            <span className="truncate">{o.rotulo}</span>
-                            <span className="text-suave tabular-nums">
-                              {o.n} · {Math.round((o.n / total) * 100)}%
-                            </span>
-                          </div>
-                          <div className="h-1.5 overflow-hidden rounded-full bg-apagado">
-                            <div className="h-full rounded-full bg-azul-600 dark:bg-azul-400" style={{ width: `${(o.n / total) * 100}%` }} />
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                );
-              })}
-            </div>
+            <GraficoResumo preenchidas={preenchidas} />
           )}
         </Bloco>
       </div>
