@@ -20,7 +20,7 @@ const ROTULO_SITUACAO = { pago: "pago", em_analise: "em análise", pendente: "em
 const DIA = 86_400_000;
 
 export default async function PaginaInicio({ searchParams }: PageProps<"/">) {
-  const { senha, enviado } = await searchParams;
+  const { senha, enviado, ficha: fichaSalva } = await searchParams;
   const { supabase, perfil } = await exigirSessao();
   const hoje = hojeISO();
 
@@ -112,10 +112,14 @@ export default async function PaginaInicio({ searchParams }: PageProps<"/">) {
         {saudacao}, {perfil.nome.split(" ")[0]}
       </Titulo>
 
-      {(senha === "alterada" || enviado) && (
+      {(senha === "alterada" || enviado || fichaSalva === "salva") && (
         <div className="mb-4">
           <Aviso tipo="sucesso">
-            {enviado ? "Comprovante enviado! A diretoria vai conferir e você será avisado." : "Senha alterada com sucesso."}
+            {fichaSalva === "salva"
+              ? "Ficha salva. Obrigado por manter seus dados em dia!"
+              : enviado
+                ? "Comprovante enviado! A diretoria vai conferir e você será avisado."
+                : "Senha alterada com sucesso."}
           </Aviso>
         </div>
       )}

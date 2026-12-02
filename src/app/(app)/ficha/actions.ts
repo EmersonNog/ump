@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { exigirSessao } from "@/lib/auth";
 import { DEFICIENCIAS, ESCOLARIDADES, ESTADOS_CIVIS, FAIXAS_ETARIAS, FILHOS, GENEROS } from "@/lib/ficha";
 
@@ -46,5 +47,5 @@ export async function salvarFicha(_: Resultado, form: FormData): Promise<Resulta
   if (error) return { erro: "Não foi possível salvar sua ficha. Tente novamente." };
 
   revalidatePath("/", "layout");
-  return { sucesso: "Ficha salva. Obrigado por manter seus dados em dia!" };
+  redirect("/?ficha=salva");
 }

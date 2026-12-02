@@ -77,6 +77,12 @@ export function FormFicha({ ficha, nomeSugerido }: { ficha: Ficha | null; nomeSu
       return;
     }
     setEtapa(etapa + 1);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function voltar() {
+    setEtapa(etapa - 1);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   return (
@@ -186,7 +192,7 @@ export function FormFicha({ ficha, nomeSugerido }: { ficha: Ficha | null; nomeSu
         {etapa > 0 ? (
           <button
             type="button"
-            onClick={() => setEtapa(etapa - 1)}
+            onClick={voltar}
             className="inline-flex h-11 items-center gap-1.5 rounded-lg border border-borda px-4 text-sm font-semibold text-suave transition hover:border-azul-300 hover:text-texto max-sm:flex-1 max-sm:justify-center"
           >
             <ArrowLeft className="size-4" aria-hidden /> Voltar
