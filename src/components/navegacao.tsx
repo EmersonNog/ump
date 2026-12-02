@@ -24,66 +24,33 @@ import { LogoUmp } from "./logo-ump";
 import { ItemTema } from "./tema";
 import { cx } from "./ui";
 
-type Tom = keyof typeof TONS;
-type Item = { href: string; rotulo: string; Icone: typeof Home; tom: Tom; contador?: number; busca?: string };
+type Item = { href: string; rotulo: string; Icone: typeof Home; contador?: number; busca?: string };
 
 /**
- * Cor de cada tela: o ícone fica num quadradinho tingido e, na tela aberta, o quadradinho ganha a cor cheia
- * e a linha um fundo do mesmo tom (classes literais para o Tailwind gerar).
+ * Menu num tom só, o azul da marca: ícone num quadradinho azul-claro e, na tela aberta, azul royal cheio.
+ * O laranja fica reservado para as ações (botões), como no restante do app.
  */
-export const TONS = {
-  laranja: {
-    icone: "bg-laranja-100 text-laranja-700 dark:bg-laranja-950/70 dark:text-laranja-300",
-    cheio: "bg-laranja-500 text-white shadow-sm shadow-laranja-500/30",
-    linha: "bg-laranja-50 text-laranja-900 dark:bg-laranja-950/40 dark:text-laranja-100",
-    texto: "text-laranja-700 dark:text-laranja-300",
-  },
-  azul: {
-    icone: "bg-azul-100 text-azul-700 dark:bg-azul-950/70 dark:text-azul-300",
-    cheio: "bg-azul-600 text-white shadow-sm shadow-azul-600/30",
-    linha: "bg-azul-50 text-azul-900 dark:bg-azul-950/40 dark:text-azul-100",
-    texto: "text-azul-700 dark:text-azul-300",
-  },
-  violeta: {
-    icone: "bg-violet-100 text-violet-700 dark:bg-violet-950/70 dark:text-violet-300",
-    cheio: "bg-violet-600 text-white shadow-sm shadow-violet-600/30",
-    linha: "bg-violet-50 text-violet-900 dark:bg-violet-950/40 dark:text-violet-100",
-    texto: "text-violet-700 dark:text-violet-300",
-  },
-  verde: {
-    icone: "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300",
-    cheio: "bg-emerald-600 text-white shadow-sm shadow-emerald-600/30",
-    linha: "bg-emerald-50 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-100",
-    texto: "text-emerald-700 dark:text-emerald-300",
-  },
-  ceu: {
-    icone: "bg-sky-100 text-sky-700 dark:bg-sky-950/70 dark:text-sky-300",
-    cheio: "bg-sky-600 text-white shadow-sm shadow-sky-600/30",
-    linha: "bg-sky-50 text-sky-900 dark:bg-sky-950/40 dark:text-sky-100",
-    texto: "text-sky-700 dark:text-sky-300",
-  },
-  rosa: {
-    icone: "bg-rose-100 text-rose-700 dark:bg-rose-950/70 dark:text-rose-300",
-    cheio: "bg-rose-600 text-white shadow-sm shadow-rose-600/30",
-    linha: "bg-rose-50 text-rose-900 dark:bg-rose-950/40 dark:text-rose-100",
-    texto: "text-rose-700 dark:text-rose-300",
-  },
+export const TOM_MENU = {
+  icone: "bg-azul-50 text-azul-700 dark:bg-azul-950/70 dark:text-azul-300",
+  cheio: "bg-azul-600 text-white",
+  linha: "bg-azul-50/80 text-azul-900 dark:bg-azul-950/50 dark:text-azul-100",
+  texto: "text-azul-700 dark:text-azul-300",
 } as const;
 
 /** Telas do app; `busca` acrescenta sinônimos para o "Buscar tela". */
 function telas(admin: boolean, pendentes: number) {
   const membro: Item[] = [
-    { href: "/", rotulo: "Início", Icone: Home, tom: "laranja", busca: "pagar mensalidade pix" },
-    { href: "/calendario", rotulo: "Calendário", Icone: CalendarDays, tom: "azul", busca: "agenda eventos presença" },
-    { href: "/historico", rotulo: "Histórico", Icone: History, tom: "violeta", busca: "pagamentos comprovantes enviados" },
-    { href: "/perfil", rotulo: "Perfil", Icone: UserRound, tom: "verde", busca: "conta dados telefone tema notificações" },
+    { href: "/", rotulo: "Início", Icone: Home, busca: "pagar mensalidade pix" },
+    { href: "/calendario", rotulo: "Calendário", Icone: CalendarDays, busca: "agenda eventos presença" },
+    { href: "/historico", rotulo: "Histórico", Icone: History, busca: "pagamentos comprovantes enviados" },
+    { href: "/perfil", rotulo: "Perfil", Icone: UserRound, busca: "conta dados telefone tema notificações" },
   ];
   const diretoria: Item[] = admin
     ? [
-        { href: "/admin", rotulo: "Comprovantes", Icone: FileCheck, tom: "laranja", contador: pendentes, busca: "conferir pago análise" },
-        { href: "/admin/cobrancas", rotulo: "Cobranças", Icone: ReceiptText, tom: "ceu", busca: "mensalidades eventos nova cobrança" },
-        { href: "/admin/membros", rotulo: "Membros", Icone: Users, tom: "rosa", busca: "sócios lembrar whatsapp" },
-        { href: "/admin/painel", rotulo: "Painel financeiro", Icone: ChartLine, tom: "verde", busca: "livro financeiro lançamentos saldo tesouraria" },
+        { href: "/admin", rotulo: "Comprovantes", Icone: FileCheck, contador: pendentes, busca: "conferir pago análise" },
+        { href: "/admin/cobrancas", rotulo: "Cobranças", Icone: ReceiptText, busca: "mensalidades eventos nova cobrança" },
+        { href: "/admin/membros", rotulo: "Membros", Icone: Users, busca: "sócios lembrar whatsapp" },
+        { href: "/admin/painel", rotulo: "Painel financeiro", Icone: ChartLine, busca: "livro financeiro lançamentos saldo tesouraria" },
       ]
     : [];
   return { membro, diretoria };
@@ -101,7 +68,7 @@ const itemBase =
   "group flex w-full items-center gap-3 rounded-[10px] px-2 py-1.5 text-[15px] leading-5 transition-colors [@media(max-height:760px)]:py-1 [@media(max-height:760px)]:text-sm recolhido:justify-center recolhido:px-0";
 const itemNormal = "text-texto/90 hover:bg-apagado hover:text-texto";
 const quadroIcone =
-  "grid size-8 shrink-0 place-items-center rounded-lg transition [@media(max-height:760px)]:size-7 group-hover:scale-105 group-active:scale-95";
+  "grid size-8 shrink-0 place-items-center rounded-lg transition [@media(max-height:760px)]:size-7 group-active:scale-95";
 const textoItem = "min-w-0 flex-1 truncate text-left recolhido:sr-only";
 const iconeRodape = "grid size-9 shrink-0 place-items-center rounded-[10px] text-suave transition hover:bg-apagado hover:text-texto";
 
@@ -168,9 +135,9 @@ export function MenuLateral({
           title={i.rotulo}
           aria-current={selecionado ? "page" : undefined}
           onClick={() => setBusca("")}
-          className={cx(itemBase, selecionado ? cx(TONS[i.tom].linha, "font-semibold") : itemNormal, "relative")}
+          className={cx(itemBase, selecionado ? cx(TOM_MENU.linha, "font-semibold") : itemNormal, "relative")}
         >
-          <span className={cx(quadroIcone, selecionado ? TONS[i.tom].cheio : TONS[i.tom].icone)}>
+          <span className={cx(quadroIcone, selecionado ? TOM_MENU.cheio : TOM_MENU.icone)}>
             <i.Icone className="size-[17px]" strokeWidth={selecionado ? 2.3 : 2} aria-hidden />
           </span>
           <span className={textoItem}>{i.rotulo}</span>
@@ -282,11 +249,11 @@ export function MenuLateral({
 export function BarraInferior({ admin, pendentes }: { admin: boolean; pendentes: number }) {
   const pathname = usePathname();
   const itens: Item[] = [
-    { href: "/", rotulo: "Início", Icone: Home, tom: "laranja" },
-    { href: "/calendario", rotulo: "Calendário", Icone: CalendarDays, tom: "azul" },
-    { href: "/historico", rotulo: "Histórico", Icone: History, tom: "violeta" },
-    ...(admin ? [{ href: "/admin", rotulo: "Admin", Icone: ShieldCheck, tom: "rosa" as const, contador: pendentes }] : []),
-    { href: "/perfil", rotulo: "Perfil", Icone: UserRound, tom: "verde" },
+    { href: "/", rotulo: "Início", Icone: Home },
+    { href: "/calendario", rotulo: "Calendário", Icone: CalendarDays },
+    { href: "/historico", rotulo: "Histórico", Icone: History },
+    ...(admin ? [{ href: "/admin", rotulo: "Admin", Icone: ShieldCheck, contador: pendentes }] : []),
+    { href: "/perfil", rotulo: "Perfil", Icone: UserRound },
   ];
 
   return (
@@ -295,7 +262,7 @@ export function BarraInferior({ admin, pendentes }: { admin: boolean; pendentes:
       className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-borda bg-superficie/95 backdrop-blur-xl md:hidden"
     >
       <ul className="mx-auto flex max-w-md">
-        {itens.map(({ href, rotulo, Icone, tom, contador }) => {
+        {itens.map(({ href, rotulo, Icone, contador }) => {
           const selecionado = href === "/admin" ? pathname.startsWith("/admin") : ativo(pathname, href);
           return (
             <li key={href} className="flex-1">
@@ -304,14 +271,13 @@ export function BarraInferior({ admin, pendentes }: { admin: boolean; pendentes:
                 aria-current={selecionado ? "page" : undefined}
                 className={cx(
                   "flex h-16 flex-col items-center justify-center gap-1 text-[11px] transition active:scale-95",
-                  selecionado ? cx("font-semibold", TONS[tom].texto) : "font-medium text-suave",
+                  selecionado ? cx("font-semibold", TOM_MENU.texto) : "font-medium text-suave",
                 )}
               >
-                {/* Cada aba com a sua cor: tingida em repouso, cheia quando aberta. */}
                 <span
                   className={cx(
                     "relative grid h-7 w-12 place-items-center rounded-full transition",
-                    selecionado ? TONS[tom].cheio : cx("bg-transparent", TONS[tom].texto, "opacity-80"),
+                    selecionado && TOM_MENU.cheio,
                   )}
                 >
                   <Icone className="size-[21px]" strokeWidth={selecionado ? 2.3 : 1.8} aria-hidden />

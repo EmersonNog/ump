@@ -3,15 +3,15 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChartLine, FileCheck, ReceiptText, Users } from "lucide-react";
-import { TONS } from "@/components/navegacao";
+import { TOM_MENU } from "@/components/navegacao";
 import { cx, segmentos } from "@/components/ui";
 
-/** Mesmas cores do menu lateral, para cada aba ser reconhecida pela cor. */
+/** Mesmos ícones do menu lateral; a aba aberta leva o azul do menu. */
 const ABAS = [
-  { href: "/admin", rotulo: "Comprovantes", Icone: FileCheck, tom: "laranja" },
-  { href: "/admin/cobrancas", rotulo: "Cobranças", Icone: ReceiptText, tom: "ceu" },
-  { href: "/admin/membros", rotulo: "Membros", Icone: Users, tom: "rosa" },
-  { href: "/admin/painel", rotulo: "Painel financeiro", Icone: ChartLine, tom: "verde" },
+  { href: "/admin", rotulo: "Comprovantes", Icone: FileCheck },
+  { href: "/admin/cobrancas", rotulo: "Cobranças", Icone: ReceiptText },
+  { href: "/admin/membros", rotulo: "Membros", Icone: Users },
+  { href: "/admin/painel", rotulo: "Painel financeiro", Icone: ChartLine },
 ] as const;
 
 export function AbasAdmin() {
@@ -19,7 +19,7 @@ export function AbasAdmin() {
   return (
     <nav aria-label="Administração" className="mb-6 md:hidden">
       <ul className={cx(segmentos.grupo, "w-full")}>
-        {ABAS.map(({ href, rotulo, Icone, tom }) => {
+        {ABAS.map(({ href, rotulo, Icone }) => {
           const ativa = href === "/admin" ? pathname === "/admin" || pathname.startsWith("/admin/pagamentos") : pathname.startsWith(href);
           return (
             <li key={href} className="shrink-0">
@@ -28,7 +28,7 @@ export function AbasAdmin() {
                 aria-current={ativa ? "page" : undefined}
                 className={cx(segmentos.item, "inline-flex items-center gap-1.5", ativa && segmentos.ativo)}
               >
-                <Icone className={cx("size-4", TONS[tom].texto)} strokeWidth={ativa ? 2.3 : 2} aria-hidden />
+                <Icone className={cx("size-4", ativa ? TOM_MENU.texto : "text-suave")} strokeWidth={ativa ? 2.3 : 2} aria-hidden />
                 {rotulo}
               </Link>
             </li>
