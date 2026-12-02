@@ -61,6 +61,7 @@ function PerguntaEscolha({ p, atual, obrigatoria }: { p: Pergunta; atual?: strin
 export function FormFicha({ ficha, nomeSugerido }: { ficha: Ficha | null; nomeSugerido: string }) {
   const [estado, acao] = useActionState(salvarFicha, {});
   const [etapa, setEtapa] = useState(0);
+  const [temOutras, setTemOutras] = useState((ficha?.outras_necessidades ?? "").trim().toLowerCase() !== "não");
 
   function avancar(e: React.FormEvent<HTMLFormElement>) {
     const campos = ETAPAS[etapa].campos;
@@ -140,16 +141,41 @@ export function FormFicha({ ficha, nomeSugerido }: { ficha: Ficha | null; nomeSu
           return <PerguntaEscolha key={campo} p={p} atual={ficha ? valorDe(ficha, campo) : undefined} obrigatoria={etapa === 1} />;
         })}
         <Bloco titulo="Há deficiências ou necessidades não mencionadas?">
-          <p className="-mt-2 mb-3 text-sm text-suave">Se sim, descreva. Se não, escreva “Não”.</p>
-          <Entrada
-            name="outras_necessidades"
-            defaultValue={ficha?.outras_necessidades ?? ""}
-            required={etapa === 1}
-            maxLength={500}
-            placeholder="Não"
-            aria-label="Outras deficiências ou necessidades"
-            tabIndex={etapa === 1 ? 0 : -1}
-          />
+          <div className="grid grid-cols-2 gap-2">
+            {[
+              { valor: "sim", rotulo: "Sim" },
+              { valor: "nao", rotulo: "Não" },
+            ].map((o) => (
+              <label
+                key={o.valor}
+                className="flex cursor-pointer items-center gap-3 rounded-lg border border-borda px-3.5 py-3 transition hover:border-azul-300 has-checked:border-azul-600 has-checked:bg-azul-50/70 has-focus-visible:ring-3 has-focus-visible:ring-laranja-500/30 dark:hover:border-azul-700 dark:has-checked:border-azul-400 dark:has-checked:bg-azul-950/40"
+              >
+                <input
+                  type="radio"
+                  name="tem_outras"
+                  value={o.valor}
+                  defaultChecked={(ficha?.outras_necessidades ?? "").toLowerCase() !== "não" ? o.valor === "sim" : o.valor === "nao"}
+                  required={etapa === 1}
+                  onChange={(e) => setTemOutras(e.currentTarget.value === "sim")}
+                  className="size-4 shrink-0 accent-azul-600"
+                />
+                <span className="text-[15px] font-medium">{o.rotulo}</span>
+              </label>
+            ))}
+          </div>
+          {temOutras && (
+            <div className="mt-3">
+              <Entrada
+                name="outras_necessidades"
+                defaultValue={ficha?.outras_necessidades ?? ""}
+                required={etapa === 1}
+                maxLength={500}
+                placeholder="Descreva aqui"
+                aria-label="Descreva as outras deficiências ou necessidades"
+              />
+            </div>
+          )}
+          {!temOutras && <input type="hidden" name="outras_necessidades" value="Não" />}
         </Bloco>
       </div>
 

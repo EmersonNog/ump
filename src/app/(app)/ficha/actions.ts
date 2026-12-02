@@ -23,12 +23,13 @@ export async function salvarFicha(_: Resultado, form: FormData): Promise<Resulta
   const escolaridade = escolha(form, "escolaridade", ESCOLARIDADES);
   const deficiencia = escolha(form, "deficiencia", DEFICIENCIAS);
   const outras = String(form.get("outras_necessidades") ?? "").trim();
+  const temOutras = String(form.get("tem_outras") ?? "") === "sim";
 
   if (nome.length < 3) return { erro: "Informe seu nome completo." };
   if (!faixa || !genero || !estadoCivil || !filhos || !escolaridade || !deficiencia) {
     return { erro: "Responda todas as perguntas de escolha." };
   }
-  if (!outras) return { erro: "Conte se há outras deficiências ou necessidades (ou escreva “Não”)." };
+  if (temOutras && !outras) return { erro: "Descreva as outras deficiências ou necessidades." };
 
   const { error } = await supabase.from("fichas").upsert({
     membro_id: perfil.id,
