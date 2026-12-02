@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BellRing, ChevronDown, ClipboardCheck, ClipboardX } from "lucide-react";
-import { Bloco, Indicador, Titulo, Vazio, cx, segmentos } from "@/components/ui";
+import { BellRing, ChevronDown, ClipboardCheck, ClipboardX, Download } from "lucide-react";
+import { Bloco, BotaoLink, Indicador, Titulo, Vazio, cx, segmentos } from "@/components/ui";
 import { exigirAdmin } from "@/lib/auth";
 import { PERGUNTAS, fichaPendente, rotuloDe, valorDe, type Ficha } from "@/lib/ficha";
 import { BotaoCampanha } from "./botao-campanha";
@@ -55,7 +55,14 @@ export default async function PaginaFichas({ searchParams }: PageProps<"/admin/f
       <Titulo
         migalha="Diretoria › Fichas cadastrais"
         subtitulo="Dados dos membros (o antigo formulário). Peça uma atualização quando precisar revisar."
-        acao={<BotaoCampanha ativos={linhas.length} />}
+        acao={
+          <div className="flex flex-wrap items-center gap-2">
+            <BotaoLink variante="secundario" href="/admin/fichas/exportar">
+              <Download className="size-[18px]" aria-hidden /> Exportar planilha
+            </BotaoLink>
+            <BotaoCampanha ativos={linhas.length} />
+          </div>
+        }
       >
         Fichas cadastrais
       </Titulo>
