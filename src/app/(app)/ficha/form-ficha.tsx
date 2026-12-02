@@ -89,24 +89,24 @@ export function FormFicha({ ficha, nomeSugerido }: { ficha: Ficha | null; nomeSu
         }
       }}
     >
-      {/* Progresso */}
-      <ol className="flex items-center gap-2" aria-label="Etapas do formulário">
+      {/* Progresso: linha contínua atrás dos círculos, alinhada pelo centro */}
+      <ol className="relative flex items-center" aria-label="Etapas do formulário">
+        <span aria-hidden className="absolute top-3.5 right-8 left-8 h-0.5 -translate-y-1/2 rounded-full bg-apagado" />
         {ETAPAS.map((et, i) => (
-          <li key={et.titulo} className="flex flex-1 items-center gap-2">
+          <li key={et.titulo} className="relative flex flex-1 items-center gap-2.5 last:flex-none">
             <span
               className={cx(
-                "grid size-7 shrink-0 place-items-center rounded-full text-[13px] font-bold",
+                "relative z-10 grid size-7 shrink-0 place-items-center rounded-full border-2 border-fundo text-[13px] font-bold",
                 i < etapa
                   ? "bg-azul-600 text-white"
                   : i === etapa
-                    ? "bg-laranja-500 text-azul-950"
+                    ? "border-laranja-500 bg-laranja-500 text-azul-950"
                     : "bg-apagado text-suave",
               )}
             >
               {i + 1}
             </span>
-            <span className={cx("hidden text-sm font-semibold sm:block", i === etapa ? "text-texto" : "text-suave")}>{et.titulo}</span>
-            {i < ETAPAS.length - 1 && <span className={cx("h-0.5 flex-1 rounded-full", i < etapa ? "bg-azul-600" : "bg-apagado")} />}
+            <span className={cx("text-sm font-semibold", i === etapa ? "text-texto" : "text-suave")}>{et.titulo}</span>
           </li>
         ))}
       </ol>
