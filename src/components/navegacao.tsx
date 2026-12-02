@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   CalendarDays,
   ChartLine,
+  ClipboardList,
   FileCheck,
   History,
   Home,
@@ -43,13 +44,14 @@ function telas(admin: boolean, pendentes: number) {
     { href: "/", rotulo: "Início", Icone: Home, busca: "pagar mensalidade pix" },
     { href: "/calendario", rotulo: "Calendário", Icone: CalendarDays, busca: "agenda eventos presença" },
     { href: "/historico", rotulo: "Histórico", Icone: History, busca: "pagamentos comprovantes enviados" },
-    { href: "/perfil", rotulo: "Perfil", Icone: UserRound, busca: "conta dados telefone tema notificações" },
+    { href: "/perfil", rotulo: "Perfil", Icone: UserRound, busca: "conta dados telefone tema notificações ficha cadastral formulário" },
   ];
   const diretoria: Item[] = admin
     ? [
         { href: "/admin", rotulo: "Comprovantes", Icone: FileCheck, contador: pendentes, busca: "conferir pago análise" },
         { href: "/admin/cobrancas", rotulo: "Cobranças", Icone: ReceiptText, busca: "mensalidades eventos nova cobrança" },
         { href: "/admin/membros", rotulo: "Membros", Icone: Users, busca: "sócios lembrar whatsapp" },
+        { href: "/admin/fichas", rotulo: "Fichas cadastrais", Icone: ClipboardList, busca: "formulário dados campanha atualização deficiência" },
         { href: "/admin/painel", rotulo: "Painel financeiro", Icone: ChartLine, busca: "livro financeiro lançamentos saldo tesouraria" },
       ]
     : [];
@@ -59,6 +61,7 @@ function telas(admin: boolean, pendentes: number) {
 function ativo(pathname: string, href: string) {
   if (href === "/") return pathname === "/" || pathname.startsWith("/pagar");
   if (href === "/admin") return pathname === "/admin" || pathname.startsWith("/admin/pagamentos");
+  if (href === "/perfil") return pathname.startsWith("/perfil") || pathname.startsWith("/ficha");
   return pathname.startsWith(href);
 }
 

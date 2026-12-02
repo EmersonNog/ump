@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
-import { LogOut, SunMoon } from "lucide-react";
+import { ClipboardList, LogOut, SunMoon } from "lucide-react";
 import { sair } from "@/app/(auth)/actions";
 import { InstalarApp } from "@/components/instalar-app";
 import { Notificacoes } from "@/components/notificacoes";
 import { EscolhaTema } from "@/components/tema";
-import { Bloco } from "@/components/ui";
+import { Bloco, BotaoLink } from "@/components/ui";
 import { exigirSessao } from "@/lib/auth";
+import { fichaPendente } from "@/lib/ficha";
 import { FormPerfil } from "./form-perfil";
 
 export const metadata: Metadata = { title: "Perfil" };
@@ -20,7 +21,12 @@ function iniciais(nome: string) {
 }
 
 export default async function PaginaPerfil() {
-  const { perfil } = await exigirSessao();
+  const { supabase, perfil } = await exigirSessao();
+  const [{ data: ficha }, { data: campanha }] = await Promise.all([
+    supabase.from("fichas").select("atualizado_em").eq("membro_id", perfil.id).maybeSingle(),
+    supabase.from("campanhas_ficha").select("criada_em").order("criada_em", { ascending: false }).limit(1).maybeSingle(),
+  ]);
+  const fichaEmDia = !fichaPendente(ficha, campanha?.criada_em ?? null);
 
   return (
     <div className="mx-auto max-w-5xl">
@@ -66,6 +72,22 @@ export default async function PaginaPerfil() {
         <div className="space-y-5">
           <Bloco titulo="Dados pessoais">
             <FormPerfil nome={perfil.nome} telefone={perfil.telefone ?? ""} />
+          </Bloco>
+
+          <Bloco titulo="Ficha cadastral">
+            <div className="flex flex-wrap items-center gap-3">
+              <ClipboardList className="size-5 shrink-0 text-suave" aria-hidden />
+              <p className="min-w-0 flex-1 text-sm text-suave">
+                {!ficha
+                  ? "Você ainda não preencheu a ficha da UMP."
+                  : fichaEmDia
+                    ? `Em dia · atualizada em ${new Date(ficha.atualizado_em).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}.`
+                    : "A diretoria pediu para revisar seus dados."}
+              </p>
+              <BotaoLink href="/ficha" variante={fichaEmDia ? "secundario" : "primario"} className="max-sm:w-full">
+                {!ficha ? "Preencher ficha" : fichaEmDia ? "Ver ou atualizar" : "Revisar ficha"}
+              </BotaoLink>
+            </div>
           </Bloco>
 
           <form action={sair}>

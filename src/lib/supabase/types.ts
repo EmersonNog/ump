@@ -69,6 +69,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"campanhas_ficha": {
+                  Row: {
+                    "criada_em": string,"criada_por": string | null,"id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "criada_em"?: string,"criada_por"?: string | null,"id"?: string
+                  }
+                  Update: {
+                    "criada_em"?: string,"criada_por"?: string | null,"id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "campanhas_ficha_criada_por_fkey"
+      columns: ["criada_por"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"cobrancas": {
                   Row: {
                     "ativa": boolean,"competencia": string | null,"created_at": string,"descricao": string | null,"id": string,"tipo": Database["public"]['Enums']["cobranca_tipo"],"titulo": string,"valor": number,"vencimento": string | null
@@ -82,6 +102,26 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"fichas": {
+                  Row: {
+                    "atualizado_em": string,"criado_em": string,"deficiencia": string,"escolaridade": string,"estado_civil": string,"faixa_etaria": string,"genero": string,"membro_id": string,"nome_completo": string,"outras_necessidades": string,"tem_filhos": boolean
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "atualizado_em"?: string,"criado_em"?: string,"deficiencia": string,"escolaridade": string,"estado_civil": string,"faixa_etaria": string,"genero": string,"membro_id"?: string,"nome_completo": string,"outras_necessidades": string,"tem_filhos": boolean
+                  }
+                  Update: {
+                    "atualizado_em"?: string,"criado_em"?: string,"deficiencia"?: string,"escolaridade"?: string,"estado_civil"?: string,"faixa_etaria"?: string,"genero"?: string,"membro_id"?: string,"nome_completo"?: string,"outras_necessidades"?: string,"tem_filhos"?: boolean
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "fichas_membro_id_fkey"
+      columns: ["membro_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"lancamentos": {
                   Row: {

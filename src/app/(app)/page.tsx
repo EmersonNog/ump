@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { ArrowRight, CalendarDays, Check, ChevronDown, ChevronRight, Clock, MapPin, X } from "lucide-react";
+import { ArrowRight, CalendarDays, Check, ChevronDown, ChevronRight, ClipboardList, Clock, MapPin, X } from "lucide-react";
 import { EtiquetaData } from "@/components/etiqueta-data";
 import { InstalarApp } from "@/components/instalar-app";
 import { Aviso, Bloco, BotaoLink, Logo, Titulo, cx } from "@/components/ui";
 import { urlArte } from "@/lib/arte";
 import { exigirSessao } from "@/lib/auth";
 import { itensDoMembro, prazo, tituloCobranca, type Cobranca, type ItemCobranca } from "@/lib/cobrancas";
+import { fichaPendente } from "@/lib/ficha";
 import { hojeISO, moeda, primeiroDiaDoMes } from "@/lib/format";
 
 const horaSP = new Intl.DateTimeFormat("pt-BR", { hour: "numeric", hourCycle: "h23", timeZone: "America/Sao_Paulo" });
@@ -23,7 +24,14 @@ export default async function PaginaInicio({ searchParams }: PageProps<"/">) {
   const { supabase, perfil } = await exigirSessao();
   const hoje = hojeISO();
 
-  const [{ data: cobrancas }, { data: pagamentos }, { data: proximoEvento }, { data: presencas }] = await Promise.all([
+  const [
+    { data: cobrancas },
+    { data: pagamentos },
+    { data: proximoEvento },
+    { data: presencas },
+    { data: ficha },
+    { data: campanha },
+  ] = await Promise.all([
     supabase
       .from("cobrancas")
       .select("*")
@@ -40,7 +48,10 @@ export default async function PaginaInicio({ searchParams }: PageProps<"/">) {
       .limit(1)
       .maybeSingle(),
     supabase.from("agenda_presencas").select("evento_id, vai").eq("membro_id", perfil.id),
+    supabase.from("fichas").select("atualizado_em").eq("membro_id", perfil.id).maybeSingle(),
+    supabase.from("campanhas_ficha").select("criada_em").order("criada_em", { ascending: false }).limit(1).maybeSingle(),
   ]);
+  const fichaPendenteAgora = fichaPendente(ficha, campanha?.criada_em ?? null);
 
   const mesAtual = primeiroDiaDoMes(hoje);
   const mesEntrada = primeiroDiaDoMes(perfil.created_at.slice(0, 10));
@@ -107,6 +118,24 @@ export default async function PaginaInicio({ searchParams }: PageProps<"/">) {
             {enviado ? "Comprovante enviado! A diretoria vai conferir e você será avisado." : "Senha alterada com sucesso."}
           </Aviso>
         </div>
+      )}
+
+      {fichaPendenteAgora && (
+        <Link
+          href="/ficha"
+          className="mb-4 flex items-center gap-3 rounded-[14px] border border-azul-200 bg-azul-50/70 px-4 py-3.5 transition hover:border-azul-300 hover:bg-azul-50 dark:border-azul-900 dark:bg-azul-950/40 dark:hover:border-azul-800"
+        >
+          <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-azul-600 text-white">
+            <ClipboardList className="size-[18px]" aria-hidden />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[15px] font-semibold">{ficha ? "Revise sua ficha cadastral" : "Preencha sua ficha cadastral"}</span>
+            <span className="block text-sm text-suave">
+              {ficha ? "A diretoria pediu para conferir seus dados." : "Leva menos de um minuto e ajuda a diretoria a planejar."}
+            </span>
+          </span>
+          <ChevronRight className="size-5 shrink-0 text-suave" aria-hidden />
+        </Link>
       )}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">

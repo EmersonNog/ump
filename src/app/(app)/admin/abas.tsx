@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChartLine, FileCheck, ReceiptText, Users } from "lucide-react";
+import { ChartLine, ClipboardList, FileCheck, ReceiptText, Users } from "lucide-react";
 import { TOM_MENU } from "@/components/navegacao";
 import { cx, segmentos } from "@/components/ui";
 
@@ -11,6 +11,7 @@ const ABAS = [
   { href: "/admin", rotulo: "Comprovantes", Icone: FileCheck },
   { href: "/admin/cobrancas", rotulo: "Cobranças", Icone: ReceiptText },
   { href: "/admin/membros", rotulo: "Membros", Icone: Users },
+  { href: "/admin/fichas", rotulo: "Fichas", Icone: ClipboardList },
   { href: "/admin/painel", rotulo: "Painel financeiro", Icone: ChartLine },
 ] as const;
 

@@ -8,7 +8,7 @@ export default function LayoutAuth({ children }: { children: ReactNode }) {
   return (
     <div className="grid min-h-dvh md:grid-cols-2">
       {/* Painel da marca (computador) */}
-      <section className="painel-marca painel-login hidden flex-col p-10 lg:p-12 md:flex">
+      <section className="painel-marca painel-login hidden flex-col justify-between p-10 lg:p-12 md:flex">
         {/* Fundo: brilho e faixa diagonal; a cena 3D (emblema e vidros) fica por cima, atrás do logo. */}
         <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
           <span className="absolute -inset-x-10 bottom-24 h-44 -skew-y-6 bg-white/[0.04]" />
@@ -23,6 +23,14 @@ export default function LayoutAuth({ children }: { children: ReactNode }) {
             <span className="block text-lg font-bold">UMP Jóquei</span>
             <span className="block text-xs text-[#c9ccff]">União de Mocidade Presbiteriana</span>
           </span>
+        </div>
+        <div>
+          <h1 className="max-w-md text-balance text-4xl font-bold leading-[1.08] tracking-tight text-white lg:text-[2.75rem]">
+            Mensalidades e eventos, do Pix à conferência.
+          </h1>
+          <p className="mt-3 max-w-sm text-[15px] leading-relaxed text-[#c9ccff]">
+            Acompanhe suas contribuições, envie o comprovante e fique por dentro da agenda da UMP Jóquei.
+          </p>
         </div>
       </section>
 
