@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowDownRight, ArrowDownUp, ArrowUpRight, Pencil, Plus, Search, Trash2, Users, Wallet, X } from "lucide-react";
-import { useActionState, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { BotaoEnviar } from "@/components/botao-enviar";
 import { Aviso, Bloco, Botao, Campo, Entrada, Selecao, Titulo, cx, segmentos, Indicador } from "@/components/ui";
 import { excluirLancamento, salvarLancamento } from "./actions";
@@ -64,15 +64,6 @@ export function Painel({ lancamentos, socios }: { lancamentos: Lancamento[]; soc
   const [ordem, setOrdem] = useState<{ coluna: Coluna; sentido: 1 | -1 }>({ coluna: "data", sentido: -1 });
   const [pagina, setPagina] = useState(1);
   const [editando, setEditando] = useState<Lancamento | "novo" | null>(null);
-
-  const duplicados = useMemo(() => {
-    const contagem = new Map<string, number>();
-    for (const l of lancamentos) {
-      const k = `${l.data}|${l.detalhes}|${l.valor}`;
-      contagem.set(k, (contagem.get(k) ?? 0) + 1);
-    }
-    return new Set(lancamentos.filter((l) => (contagem.get(`${l.data}|${l.detalhes}|${l.valor}`) ?? 0) > 1).map((l) => l.id));
-  }, [lancamentos]);
 
   const testaAlerta = (l: Lancamento, a: Filtros["alerta"]) =>
     a === "semCategoria" ? l.categoria === "Sem categoria" : l.forma === "Não informado";
@@ -413,7 +404,6 @@ export function Painel({ lancamentos, socios }: { lancamentos: Lancamento[]; soc
                   <div className="min-w-0 flex-1">
                     <p className="line-clamp-2 text-sm font-medium">
                       {l.detalhes}
-                      {duplicados.has(l.id) && <EtiquetaDuplicado />}
                     </p>
                     <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-suave">
                       <span className="tabular-nums">{dataBR(l.data)}</span>
@@ -473,7 +463,6 @@ export function Painel({ lancamentos, socios }: { lancamentos: Lancamento[]; soc
                       <td className="py-3 pr-3 pl-[22px] whitespace-nowrap tabular-nums">{dataBR(l.data)}</td>
                       <td className="px-3 py-3">
                         {l.detalhes}
-                        {duplicados.has(l.id) && <EtiquetaDuplicado />}
                       </td>
                       <td className="px-3 py-3 whitespace-nowrap text-suave" title={l.socio ? socios[l.socio] : undefined}>
                         {l.socio ?? "–"}
@@ -827,14 +816,6 @@ function ListaBarras({
         </li>
       )}
     </ul>
-  );
-}
-
-function EtiquetaDuplicado() {
-  return (
-    <span className="ml-2 rounded-md bg-amber-100 px-1.5 py-px text-[11px] font-semibold text-amber-900 dark:bg-amber-950 dark:text-amber-200">
-      duplicado?
-    </span>
   );
 }
 
