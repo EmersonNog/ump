@@ -1,10 +1,13 @@
 "use client";
 
-import { Check, Clock, MapPin, Pencil, Trash2, X } from "lucide-react";
+import { Check, Clock, ImagePlus, MapPin, Pencil, RefreshCcw, Trash2, X } from "lucide-react";
 import { useActionState, useEffect, useOptimistic, useState, useTransition } from "react";
 import { BotaoEnviar } from "@/components/botao-enviar";
 import { AreaTexto, Aviso, Botao, Campo, Entrada, cx } from "@/components/ui";
-import { excluirEventoAgenda, responderPresenca, salvarEventoAgenda } from "./actions";
+import { BUCKET_ARTES } from "@/lib/arte";
+import { otimizarImagem } from "@/lib/imagem";
+import { createClient } from "@/lib/supabase/client";
+import { excluirEventoAgenda, responderPresenca, salvarEventoAgenda, type Resultado } from "./actions";
 
 export type EventoAgenda = {
   id: string;
@@ -15,6 +18,8 @@ export type EventoAgenda = {
   hora: string | null;
   local: string | null;
   descricao: string | null;
+  /** URL pública da arte de divulgação. */
+  arte: string | null;
   minhaResposta: boolean | null;
   vao: number;
   naoVao: number;
@@ -95,6 +100,24 @@ export function CartaoEvento({ evento, hoje, admin, aoEditar }: { evento: Evento
           </div>
         )}
       </div>
+
+      {evento.arte && (
+        <a
+          href={evento.arte}
+          target="_blank"
+          rel="noreferrer"
+          title="Abrir a arte em tamanho real"
+          className="mt-3.5 block overflow-hidden rounded-xl border border-borda bg-apagado/60"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={evento.arte}
+            alt={`Arte de divulgação: ${evento.titulo}`}
+            loading="lazy"
+            className="mx-auto max-h-[28rem] w-auto object-contain"
+          />
+        </a>
+      )}
 
       {evento.descricao && <p className="mt-3 text-sm whitespace-pre-line text-texto/85">{evento.descricao}</p>}
 
@@ -224,13 +247,60 @@ function ListaNomes({ titulo, nomes, cor }: { titulo: string; nomes: string[]; c
   );
 }
 
-/** Formulário da diretoria para adicionar (ou editar) uma programação. */
+/** Formulário da diretoria para adicionar (ou editar) uma programação, com a arte de divulgação opcional. */
 export function FormEvento({ data, evento, aoFechar }: { data: string; evento?: EventoAgenda; aoFechar: () => void }) {
-  const [estado, acao] = useActionState(salvarEventoAgenda, {});
+  const [arquivo, setArquivo] = useState<File | null>(null);
+  const [previa, setPrevia] = useState<string | null>(evento?.arte ?? null);
+  const [removerArte, setRemoverArte] = useState(false);
+
+  // A arte sobe direto do navegador para o Storage; a ação do servidor só recebe o caminho.
+  const [estado, acao] = useActionState(async (anterior: Resultado, form: FormData): Promise<Resultado> => {
+    if (arquivo) {
+      const extensao = arquivo.type === "image/png" ? "png" : arquivo.type === "image/webp" ? "webp" : "jpg";
+      const caminho = `${crypto.randomUUID()}.${extensao}`;
+      const { error } = await createClient()
+        .storage.from(BUCKET_ARTES)
+        .upload(caminho, arquivo, { contentType: arquivo.type, cacheControl: "31536000", upsert: false });
+      if (error) return { erro: "Falha ao enviar a arte. Verifique sua conexão e tente de novo." };
+      form.set("arte", caminho);
+    } else if (removerArte) {
+      form.set("remover_arte", "on");
+    }
+    return salvarEventoAgenda(anterior, form);
+  }, {});
 
   useEffect(() => {
     if (estado.sucesso) aoFechar();
   }, [estado, aoFechar]);
+
+  useEffect(() => () => {
+    if (previa?.startsWith("blob:")) URL.revokeObjectURL(previa);
+  }, [previa]);
+
+  const [erroArte, setErroArte] = useState<string | null>(null);
+  async function escolherArte(e: React.ChangeEvent<HTMLInputElement>) {
+    const original = e.target.files?.[0];
+    e.target.value = "";
+    if (!original) return;
+    setErroArte(null);
+    const otimizado = await otimizarImagem(original, 1600);
+    if (!["image/jpeg", "image/png", "image/webp"].includes(otimizado.type)) {
+      setErroArte("Use uma imagem JPG, PNG ou WebP.");
+      return;
+    }
+    if (otimizado.size > 5 * 1024 * 1024) {
+      setErroArte("Imagem muito grande (máx. 5 MB).");
+      return;
+    }
+    setArquivo(otimizado);
+    setPrevia(URL.createObjectURL(otimizado));
+    setRemoverArte(false);
+  }
+  function tirarArte() {
+    setArquivo(null);
+    setPrevia(null);
+    setRemoverArte(Boolean(evento?.arte));
+  }
 
   return (
     <form
@@ -257,6 +327,42 @@ export function FormEvento({ data, evento, aoFechar }: { data: string; evento?: 
       <Campo rotulo="Descrição" dica="Opcional">
         <AreaTexto name="descricao" defaultValue={evento?.descricao ?? ""} maxLength={1000} placeholder="O que levar, tema, preletor…" />
       </Campo>
+      <div className="space-y-1.5">
+        <span className="block text-sm font-medium">Arte de divulgação</span>
+        <div className="space-y-2">
+          <label
+            className={cx(
+              "relative flex cursor-pointer flex-col items-center justify-center overflow-hidden rounded-xl border-2 border-dashed transition focus-within:border-laranja-500 focus-within:ring-3 focus-within:ring-laranja-500/25",
+              previa ? "border-borda bg-superficie" : "min-h-28 border-borda bg-superficie/60 hover:border-azul-300 hover:bg-azul-50/40 dark:hover:border-azul-700 dark:hover:bg-azul-950/30",
+            )}
+          >
+            <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={escolherArte} aria-label="Arte de divulgação" />
+            {previa ? (
+              <>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={previa} alt="Prévia da arte" className="max-h-72 w-full object-contain" />
+                <span className="absolute right-2 bottom-2 inline-flex items-center gap-1 rounded-lg border border-borda bg-superficie px-2.5 py-1 text-xs font-medium text-texto">
+                  <RefreshCcw className="size-3" aria-hidden /> Trocar
+                </span>
+              </>
+            ) : (
+              <span className="flex flex-col items-center gap-1.5 p-5 text-center">
+                <span className="grid size-9 place-items-center rounded-[10px] bg-azul-50 text-azul-700 dark:bg-azul-950/60 dark:text-azul-300">
+                  <ImagePlus className="size-[18px]" aria-hidden />
+                </span>
+                <span className="text-sm font-semibold">Adicionar arte</span>
+                <span className="text-xs text-suave">JPG, PNG ou WebP, até 5 MB</span>
+              </span>
+            )}
+          </label>
+          {previa && (
+            <button type="button" onClick={tirarArte} className="text-sm font-medium text-red-700 hover:underline dark:text-red-400">
+              Remover arte
+            </button>
+          )}
+          {erroArte ? <Aviso>{erroArte}</Aviso> : <span className="block text-xs text-suave">Opcional · a mesma imagem que vai para as redes</span>}
+        </div>
+      </div>
       {!evento && (
         <label className="flex cursor-pointer items-center gap-2.5 text-sm text-texto/80 select-none">
           <input type="checkbox" name="avisar" defaultChecked className="size-4 shrink-0 accent-laranja-600" />

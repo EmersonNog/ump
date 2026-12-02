@@ -77,6 +77,7 @@ self.addEventListener("push", (event) => {
       body: dados.body,
       icon: "/icons/icon-192.png",
       badge: "/icons/badge-96.png",
+      image: dados.image,
       tag: dados.tag,
       renotify: Boolean(dados.tag),
       vibrate: [80, 40, 80],

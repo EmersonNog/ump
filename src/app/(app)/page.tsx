@@ -3,6 +3,7 @@ import { ArrowRight, CalendarDays, Check, ChevronDown, ChevronRight, Clock, MapP
 import { EtiquetaData } from "@/components/etiqueta-data";
 import { InstalarApp } from "@/components/instalar-app";
 import { Aviso, Bloco, BotaoLink, Logo, Titulo, cx } from "@/components/ui";
+import { urlArte } from "@/lib/arte";
 import { exigirSessao } from "@/lib/auth";
 import { itensDoMembro, prazo, tituloCobranca, type Cobranca, type ItemCobranca } from "@/lib/cobrancas";
 import { hojeISO, moeda, primeiroDiaDoMes } from "@/lib/format";
@@ -32,7 +33,7 @@ export default async function PaginaInicio({ searchParams }: PageProps<"/">) {
     supabase.from("pagamentos").select("*").eq("membro_id", perfil.id),
     supabase
       .from("agenda_eventos")
-      .select("id, titulo, data, hora, local")
+      .select("id, titulo, data, hora, local, arte_path")
       .gte("data", hoje)
       .order("data")
       .order("hora", { nullsFirst: true })
@@ -232,6 +233,19 @@ export default async function PaginaInicio({ searchParams }: PageProps<"/">) {
         >
           {proximoEvento ? (
             <div className="rounded-[14px] border border-borda p-4">
+              {proximoEvento.arte_path && (
+                <Link
+                  href={`/calendario?data=${proximoEvento.data}`}
+                  className="mb-4 block overflow-hidden rounded-xl border border-borda bg-apagado/60"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={urlArte(proximoEvento.arte_path)}
+                    alt={`Arte de divulgação: ${proximoEvento.titulo}`}
+                    className="mx-auto max-h-64 w-auto object-contain"
+                  />
+                </Link>
+              )}
               <div className="flex items-start gap-3.5">
                 <EtiquetaData cobranca={{ tipo: "evento", competencia: null, vencimento: proximoEvento.data }} />
                 <div className="min-w-0 flex-1">

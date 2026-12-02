@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Calendario, type EventoAgenda } from "./calendario";
 import { Titulo } from "@/components/ui";
+import { urlArte } from "@/lib/arte";
 import { exigirSessao } from "@/lib/auth";
 import { hojeISO } from "@/lib/format";
 
@@ -32,6 +33,7 @@ export default async function PaginaCalendario({ searchParams }: PageProps<"/cal
       hora: e.hora?.slice(0, 5) ?? null,
       local: e.local,
       descricao: e.descricao,
+      arte: e.arte_path ? urlArte(e.arte_path) : null,
       minhaResposta: minha ? minha.vai : null,
       vao: vao.length,
       naoVao: naoVao.length,

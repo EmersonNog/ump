@@ -25,14 +25,14 @@ export type Database = {
           Tables: {
             "agenda_eventos": {
                   Row: {
-                    "created_at": string,"criado_por": string | null,"data": string,"descricao": string | null,"hora": string | null,"id": string,"local": string | null,"titulo": string
+                    "arte_path": string | null,"created_at": string,"criado_por": string | null,"data": string,"descricao": string | null,"hora": string | null,"id": string,"local": string | null,"titulo": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"criado_por"?: string | null,"data": string,"descricao"?: string | null,"hora"?: string | null,"id"?: string,"local"?: string | null,"titulo": string
+                    "arte_path"?: string | null,"created_at"?: string,"criado_por"?: string | null,"data": string,"descricao"?: string | null,"hora"?: string | null,"id"?: string,"local"?: string | null,"titulo": string
                   }
                   Update: {
-                    "created_at"?: string,"criado_por"?: string | null,"data"?: string,"descricao"?: string | null,"hora"?: string | null,"id"?: string,"local"?: string | null,"titulo"?: string
+                    "arte_path"?: string | null,"created_at"?: string,"criado_por"?: string | null,"data"?: string,"descricao"?: string | null,"hora"?: string | null,"id"?: string,"local"?: string | null,"titulo"?: string
                   }
                   Relationships: [
                     {

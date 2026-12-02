@@ -2,7 +2,8 @@ import "server-only";
 import { sendNotification, setVapidDetails, WebPushError } from "web-push";
 import { createServiceClient } from "@/lib/supabase/server";
 
-export type Notificacao = { title: string; body: string; url: string; tag?: string };
+/** `image`: imagem grande na notificação (Android/Chrome; os demais ignoram). */
+export type Notificacao = { title: string; body: string; url: string; tag?: string; image?: string };
 
 export const pushConfigurado = Boolean(
   process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY && process.env.SUPABASE_SECRET_KEY,

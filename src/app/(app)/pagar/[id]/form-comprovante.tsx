@@ -4,31 +4,11 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Camera, FileText, Loader2, RefreshCcw } from "lucide-react";
 import { Aviso, Botao, Campo, Entrada, AreaTexto, cx } from "@/components/ui";
+import { otimizarImagem } from "@/lib/imagem";
 import { createClient } from "@/lib/supabase/client";
 import { registrarPagamento } from "../../actions";
 
 const TAMANHO_MAXIMO = 5 * 1024 * 1024;
-const LADO_MAXIMO = 1800;
-
-/** Reduz fotos grandes do celular para JPEG (~300–600 KB). PDFs e formatos não decodificáveis seguem como estão. */
-async function otimizarImagem(arquivo: File): Promise<File> {
-  if (!arquivo.type.startsWith("image/") || arquivo.size < 600 * 1024) return arquivo;
-  try {
-    const bitmap = await createImageBitmap(arquivo);
-    const escala = Math.min(1, LADO_MAXIMO / Math.max(bitmap.width, bitmap.height));
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.round(bitmap.width * escala);
-    canvas.height = Math.round(bitmap.height * escala);
-    canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    bitmap.close();
-    // new Promise em vez de Promise.withResolvers: compatível com iPhones em iOS < 17.4.
-    const blob = await new Promise<Blob | null>((ok) => canvas.toBlob(ok, "image/jpeg", 0.82));
-    if (!blob || blob.size >= arquivo.size) return arquivo;
-    return new File([blob], arquivo.name.replace(/\.\w+$/, "") + ".jpg", { type: "image/jpeg" });
-  } catch {
-    return arquivo;
-  }
-}
 
 export function FormComprovante({
   cobrancaId,
