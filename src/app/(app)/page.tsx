@@ -2,7 +2,8 @@ import Link from "next/link";
 import { ArrowRight, CalendarDays, Check, ChevronDown, ChevronRight, ClipboardList, Clock, MapPin, X } from "lucide-react";
 import { EtiquetaData } from "@/components/etiqueta-data";
 import { InstalarApp } from "@/components/instalar-app";
-import { Aviso, Bloco, BotaoLink, Logo, Titulo, cx } from "@/components/ui";
+import { Bloco, BotaoLink, Logo, Titulo, cx } from "@/components/ui";
+import { AvisoAuto } from "@/components/aviso-auto";
 import { urlArte } from "@/lib/arte";
 import { exigirSessao } from "@/lib/auth";
 import { itensDoMembro, prazo, tituloCobranca, type Cobranca, type ItemCobranca } from "@/lib/cobrancas";
@@ -114,13 +115,13 @@ export default async function PaginaInicio({ searchParams }: PageProps<"/">) {
 
       {(senha === "alterada" || enviado || fichaSalva === "salva") && (
         <div className="mb-4">
-          <Aviso tipo="sucesso">
+          <AvisoAuto tipo="sucesso">
             {fichaSalva === "salva"
               ? "Ficha salva. Obrigado por manter seus dados em dia!"
               : enviado
                 ? "Comprovante enviado! A diretoria vai conferir e você será avisado."
                 : "Senha alterada com sucesso."}
-          </Aviso>
+          </AvisoAuto>
         </div>
       )}
 

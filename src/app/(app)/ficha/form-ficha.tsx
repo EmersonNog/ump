@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { BotaoEnviar } from "@/components/botao-enviar";
 import { Aviso, Bloco, Entrada, cx } from "@/components/ui";
@@ -63,6 +63,11 @@ export function FormFicha({ ficha, nomeSugerido }: { ficha: Ficha | null; nomeSu
   const [etapa, setEtapa] = useState(0);
   const [temOutras, setTemOutras] = useState((ficha?.outras_necessidades ?? "").trim().toLowerCase() !== "não");
 
+  // Ao trocar de etapa, rola pro topo DEPOIS da etapa nova renderizar.
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [etapa]);
+
   function avancar(e: React.FormEvent<HTMLFormElement>) {
     const campos = ETAPAS[etapa].campos;
     const faltando = campos.some((c) => !e.currentTarget.querySelector<HTMLInputElement>(`input[name="${c}"]:checked`));
@@ -77,12 +82,10 @@ export function FormFicha({ ficha, nomeSugerido }: { ficha: Ficha | null; nomeSu
       return;
     }
     setEtapa(etapa + 1);
-    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   function voltar() {
     setEtapa(etapa - 1);
-    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   return (
