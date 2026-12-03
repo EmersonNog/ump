@@ -1,12 +1,13 @@
 "use server";
 
+import { createHash } from "node:crypto";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { destinoSeguro } from "@/lib/destino";
 import { notificar } from "@/lib/push";
 import { sessaoPorLink } from "@/lib/sessao";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { normalizarTelefone } from "@/lib/telefone";
 
 export type EstadoForm = { erro?: string; sucesso?: string };
@@ -81,8 +82,18 @@ export async function cadastrar(_: EstadoForm, form: FormData): Promise<EstadoFo
 }
 
 export async function recuperarSenha(_: EstadoForm, form: FormData): Promise<EstadoForm> {
-  const email = texto(form, "email");
+  const email = texto(form, "email").toLowerCase();
   if (!email.includes("@")) return { erro: "Informe um e-mail válido." };
+
+  // Limite por e-mail: 3 pedidos por hora (conta mesmo se o e-mail não tiver conta, para não revelar quem é cadastrado).
+  const emailHash = createHash("sha256").update(email).digest("hex");
+  const { data: esperar, error: erroLimite } = await createServiceClient().rpc("registrar_tentativa_recuperacao", { p_email_hash: emailHash });
+  if (erroLimite) return { erro: "Não foi possível concluir. Tente novamente." };
+  if (esperar > 0) {
+    return {
+      erro: `Você já pediu 3 links de recuperação para este e-mail na última hora. Por segurança, aguarde ${esperar} ${esperar === 1 ? "minuto" : "minutos"} para pedir de novo. Enquanto isso, confira também a caixa de spam.`,
+    };
+  }
 
   const supabase = await createClient();
   const { error } = await supabase.auth.resetPasswordForEmail(email, {

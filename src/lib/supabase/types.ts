@@ -235,6 +235,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"tentativas_recuperacao": {
+                  Row: {
+                    "criado_em": string,"email_hash": string,"id": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "criado_em"?: string,"email_hash": string,"id"?: never
+                  }
+                  Update: {
+                    "criado_em"?: string,"email_hash"?: string,"id"?: never
+                  }
+                  Relationships: [
+                    
+                  ]
                 }
           }
           Views: {
@@ -246,11 +260,17 @@ isOneToOne: false
               "bucket": string,"nome": string
             }[]
                            },
+"envios_comprovante_hoje":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
 "is_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "membro_ativo":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"registrar_tentativa_recuperacao":
+{ Args: { "p_email_hash": string }; Returns: number
                            }
           }
           Enums: {
