@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { MoreHorizontal } from "lucide-react";
+import { useConfirmar } from "@/components/confirmar";
 import { cx } from "@/components/ui";
 import { atualizarMembro } from "../actions";
 
@@ -21,9 +22,10 @@ export function AcoesMembro({
 }) {
   const [pendente, iniciar] = useTransition();
   const [erro, setErro] = useState<string | null>(null);
+  const [confirmar, janela] = useConfirmar();
 
-  function aplicar(mudanca: Parameters<typeof atualizarMembro>[1], confirmacao: string) {
-    if (!confirm(confirmacao)) return;
+  async function aplicar(mudanca: Parameters<typeof atualizarMembro>[1], pergunta: Parameters<typeof confirmar>[0]) {
+    if (!(await confirmar(pergunta))) return;
     iniciar(async () => {
       const r = await atualizarMembro(id, mudanca);
       setErro(r.erro ?? null);
@@ -36,6 +38,7 @@ export function AcoesMembro({
 
   return (
     <div>
+      {janela}
       {erro && <p className={cx("mb-1 text-xs text-red-700 dark:text-red-400", empilhado ? "px-3 pt-2" : "text-right")}>{erro}</p>}
       <div className={empilhado ? "flex flex-col" : "flex justify-end gap-1 whitespace-nowrap"}>
         <button
@@ -44,8 +47,23 @@ export function AcoesMembro({
           className={`${estiloBotao} text-azul-700 dark:text-azul-300`}
           onClick={() =>
             papel === "admin"
-              ? aplicar({ papel: "membro" }, euMesmo ? "Remover seu próprio acesso de administrador?" : "Remover acesso de administrador?")
-              : aplicar({ papel: "admin" }, "Tornar este membro administrador? Ele poderá conferir comprovantes e gerenciar cobranças.")
+              ? aplicar(
+                  { papel: "membro" },
+                  {
+                    titulo: euMesmo ? "Remover seu próprio acesso de administrador?" : "Remover acesso de administrador?",
+                    mensagem: "A pessoa continua membro, mas deixa de ver a área da diretoria.",
+                    confirmar: "Remover admin",
+                    perigo: true,
+                  },
+                )
+              : aplicar(
+                  { papel: "admin" },
+                  {
+                    titulo: "Tornar este membro administrador?",
+                    mensagem: "Ele poderá conferir comprovantes, gerenciar cobranças, membros e o painel financeiro.",
+                    confirmar: "Tornar admin",
+                  },
+                )
           }
         >
           {papel === "admin" ? "Remover admin" : "Tornar admin"}
@@ -59,8 +77,17 @@ export function AcoesMembro({
               aplicar(
                 { ativo: !ativo },
                 ativo
-                  ? "Desativar este membro? Ele perde o acesso ao app e sai das listas de cobrança."
-                  : "Ativar este membro? Ele passa a acessar o app e entra nas listas de cobrança.",
+                  ? {
+                      titulo: "Desativar este membro?",
+                      mensagem: "Ele perde o acesso ao app e sai das listas de cobrança. Dá para ativar de novo depois.",
+                      confirmar: "Desativar",
+                      perigo: true,
+                    }
+                  : {
+                      titulo: "Ativar este membro?",
+                      mensagem: "Ele volta a acessar o app e a aparecer nas listas de cobrança.",
+                      confirmar: "Ativar",
+                    },
               )
             }
           >

@@ -2,15 +2,18 @@
 
 import { useState, useTransition } from "react";
 import { Archive, ArchiveRestore, Trash2 } from "lucide-react";
+import { useConfirmar } from "@/components/confirmar";
 import { Aviso, Botao } from "@/components/ui";
 import { alternarCobranca, excluirCobranca } from "../../actions";
 
 export function AcoesCobranca({ id, ativa }: { id: string; ativa: boolean }) {
   const [pendente, iniciar] = useTransition();
   const [erro, setErro] = useState<string | null>(null);
+  const [confirmar, janela] = useConfirmar();
 
   return (
     <div className="space-y-3">
+      {janela}
       {erro && <Aviso>{erro}</Aviso>}
       <div className="flex flex-wrap gap-2.5 max-sm:*:flex-1">
         <Botao
@@ -30,8 +33,14 @@ export function AcoesCobranca({ id, ativa }: { id: string; ativa: boolean }) {
           variante="fantasma"
           className="text-red-700! dark:text-red-400!"
           disabled={pendente}
-          onClick={() => {
-            if (!confirm("Excluir esta cobrança definitivamente?")) return;
+          onClick={async () => {
+            const sim = await confirmar({
+              titulo: "Excluir esta cobrança?",
+              mensagem: "Ela some de vez, para todos. Se só quiser tirar da tela dos membros, use “Encerrar cobrança”.",
+              confirmar: "Excluir",
+              perigo: true,
+            });
+            if (!sim) return;
             iniciar(async () => {
               const r = await excluirCobranca(id);
               if (r?.erro) setErro(r.erro);

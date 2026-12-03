@@ -2,6 +2,7 @@
 
 import { Check, Loader2, X } from "lucide-react";
 import { useState, useTransition } from "react";
+import { useConfirmar } from "@/components/confirmar";
 import { Aviso, Botao } from "@/components/ui";
 import { aprovarCadastro, recusarCadastro, type Resultado } from "../actions";
 
@@ -10,9 +11,19 @@ export function AcoesAprovacao({ id, nome }: { id: string; nome: string }) {
   const [pendente, iniciar] = useTransition();
   const [acao, setAcao] = useState<"aprovar" | "recusar" | null>(null);
   const [resultado, setResultado] = useState<Resultado>({});
+  const [confirmar, janela] = useConfirmar();
 
-  const executar = (tipo: "aprovar" | "recusar") => {
-    if (tipo === "recusar" && !confirm(`Recusar o cadastro de ${nome}? A conta será apagada.`)) return;
+  const executar = async (tipo: "aprovar" | "recusar") => {
+    if (
+      tipo === "recusar" &&
+      !(await confirmar({
+        titulo: `Recusar o cadastro de ${nome}?`,
+        mensagem: "A conta será apagada e a pessoa não terá acesso ao app. Se for alguém da UMP, ela pode se cadastrar de novo.",
+        confirmar: "Recusar e apagar",
+        perigo: true,
+      }))
+    )
+      return;
     setAcao(tipo);
     iniciar(async () => setResultado(await (tipo === "aprovar" ? aprovarCadastro(id) : recusarCadastro(id))));
   };
@@ -21,6 +32,7 @@ export function AcoesAprovacao({ id, nome }: { id: string; nome: string }) {
 
   return (
     <div className="flex gap-2 max-sm:w-full">
+      {janela}
       <Botao variante="secundario" className="h-10 px-3.5 text-red-700 max-sm:flex-1 dark:text-red-400" disabled={pendente} onClick={() => executar("recusar")}>
         {pendente && acao === "recusar" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <X className="size-4" aria-hidden />} Recusar
       </Botao>
