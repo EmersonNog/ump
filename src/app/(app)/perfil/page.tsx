@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ClipboardList, LogOut, SunMoon } from "lucide-react";
+import { ClipboardList, KeyRound, LogOut, SunMoon } from "lucide-react";
 import { sair } from "@/app/(auth)/actions";
 import { CampoAparelho } from "@/components/campo-aparelho";
 import { InstalarApp } from "@/components/instalar-app";
@@ -87,6 +87,16 @@ export default async function PaginaPerfil() {
               </p>
               <BotaoLink href="/ficha" variante={fichaEmDia ? "secundario" : "primario"} className="max-sm:w-full">
                 {!ficha ? "Preencher ficha" : fichaEmDia ? "Ver ou atualizar" : "Revisar ficha"}
+              </BotaoLink>
+            </div>
+          </Bloco>
+
+          <Bloco titulo="Senha">
+            <div className="flex flex-wrap items-center gap-3">
+              <KeyRound className="size-5 shrink-0 text-suave" aria-hidden />
+              <p className="min-w-0 flex-1 text-sm text-suave">Para trocar, você confirma a senha atual e escolhe uma nova.</p>
+              <BotaoLink href="/nova-senha" variante="secundario" className="max-sm:w-full">
+                Alterar senha
               </BotaoLink>
             </div>
           </Bloco>
