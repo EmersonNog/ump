@@ -137,14 +137,14 @@ isOneToOne: false
                   ]
                 },"comunicados": {
                   Row: {
-                    "created_at": string,"criado_por": string | null,"id": string,"imagem_path": string | null,"texto": string
+                    "created_at": string,"criado_por": string | null,"editado_em": string | null,"fixado": boolean,"id": string,"imagem_path": string | null,"texto": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"criado_por"?: string | null,"id"?: string,"imagem_path"?: string | null,"texto": string
+                    "created_at"?: string,"criado_por"?: string | null,"editado_em"?: string | null,"fixado"?: boolean,"id"?: string,"imagem_path"?: string | null,"texto": string
                   }
                   Update: {
-                    "created_at"?: string,"criado_por"?: string | null,"id"?: string,"imagem_path"?: string | null,"texto"?: string
+                    "created_at"?: string,"criado_por"?: string | null,"editado_em"?: string | null,"fixado"?: boolean,"id"?: string,"imagem_path"?: string | null,"texto"?: string
                   }
                   Relationships: [
                     {

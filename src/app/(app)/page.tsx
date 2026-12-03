@@ -56,7 +56,7 @@ export default async function PaginaInicio({ searchParams }: PageProps<"/">) {
       .select("id, titulo, data, hora, local, descricao, arte_path, created_at")
       .gte("data", desde)
       .order("data"),
-    supabase.from("comunicados").select("id, texto, imagem_path, created_at").gte("created_at", desde).order("created_at", { ascending: false }),
+    supabase.from("comunicados").select("id, texto, imagem_path, fixado, editado_em, created_at").or(`created_at.gte.${desde},fixado.eq.true`).order("created_at", { ascending: false }),
     supabase.from("cobrancas").select("*").eq("ativa", true),
     supabase.from("pagamentos").select("*").eq("membro_id", perfil.id),
     supabase.from("fichas").select("atualizado_em").eq("membro_id", perfil.id).maybeSingle(),
@@ -126,22 +126,26 @@ export default async function PaginaInicio({ searchParams }: PageProps<"/">) {
     publicadoLongo: publicadoHa(c.created_at, agora).longo,
     texto: c.texto,
     imagem: c.imagem_path ? urlArte(c.imagem_path) : null,
+    fixado: c.fixado,
+    editado: Boolean(c.editado_em),
     ...interacoes("comunicado_id", c.id),
   });
 
-  // Ordem: comunicados recentes → próximos eventos (do mais perto ao mais longe) → o que já passou (mais novo primeiro).
+  // Ordem: fixados → comunicados recentes → próximos eventos (do mais perto ao mais longe) → o que já passou (mais novo primeiro).
   const limiteNovo = agora - COMUNICADO_NOVO_DIAS * DIA;
-  const comunicadosNovos = (comunicados ?? []).filter((c) => Date.parse(c.created_at) >= limiteNovo);
+  const fixados = (comunicados ?? []).filter((c) => c.fixado);
+  const soltos = (comunicados ?? []).filter((c) => !c.fixado);
+  const comunicadosNovos = soltos.filter((c) => Date.parse(c.created_at) >= limiteNovo);
   const proximos = (eventos ?? []).filter((e) => e.data >= hoje);
   const anteriores = [
     ...(eventos ?? []).filter((e) => e.data < hoje).map((e) => ({ quando: e.data, p: postagemEvento(e) })),
-    ...(comunicados ?? [])
+    ...soltos
       .filter((c) => Date.parse(c.created_at) < limiteNovo)
       .map((c) => ({ quando: c.created_at.slice(0, 10), p: postagemComunicado(c) })),
   ]
     .sort((a, b) => b.quando.localeCompare(a.quando))
     .map((x) => x.p);
-  const feed = [...comunicadosNovos.map(postagemComunicado), ...proximos.map(postagemEvento), ...anteriores];
+  const feed = [...fixados.map(postagemComunicado), ...comunicadosNovos.map(postagemComunicado), ...proximos.map(postagemEvento), ...anteriores];
 
   // Resumo das mensalidades (a tela completa fica em /mensalidades).
   const mesAtual = primeiroDiaDoMes(hoje);

@@ -82,3 +82,65 @@ export async function excluirComunicado(id: string): Promise<Resultado> {
   revalidatePath("/");
   return { sucesso: "Comunicado excluído." };
 }
+
+/**
+ * Edita o texto e, se pedido, troca (`imagem` = caminho novo já enviado) ou remove (`remover_imagem`) a imagem.
+ * A imagem antiga sai do Storage quando deixa de ser usada.
+ */
+export async function editarComunicado(_: Resultado, form: FormData): Promise<Resultado> {
+  const { supabase } = await exigirAdmin();
+  const id = String(form.get("id") ?? "");
+  const texto = String(form.get("texto") ?? "").trim();
+  const nova = String(form.get("imagem") ?? "");
+  const remover = form.get("remover_imagem") === "on";
+  const descartarNova = () => (nova && ehCaminhoArte(nova) ? supabase.storage.from(BUCKET_ARTES).remove([nova]) : null);
+
+  if (!ehUuid(id)) return (await descartarNova(), { erro: "Comunicado inválido." });
+  if (nova && !ehCaminhoArte(nova)) return { erro: "Imagem inválida. Escolha de novo." };
+  if (!texto) return (await descartarNova(), { erro: "Escreva o comunicado." });
+  if (texto.length > 2000) return (await descartarNova(), { erro: "Comunicado muito longo (máx. 2.000 caracteres)." });
+
+  const { data: atual } = await supabase.from("comunicados").select("imagem_path").eq("id", id).maybeSingle();
+  if (!atual) return (await descartarNova(), { erro: "Comunicado não encontrado." });
+
+  const imagem_path = nova || (remover ? null : atual.imagem_path);
+  const { error } = await supabase.from("comunicados").update({ texto, imagem_path, editado_em: new Date().toISOString() }).eq("id", id);
+  if (error) return (await descartarNova(), { erro: "Não foi possível salvar." });
+  if (atual.imagem_path && atual.imagem_path !== imagem_path) await supabase.storage.from(BUCKET_ARTES).remove([atual.imagem_path]);
+
+  revalidatePath("/");
+  return { sucesso: "Comunicado atualizado." };
+}
+
+export async function fixarComunicado(id: string, fixado: boolean): Promise<Resultado> {
+  if (!ehUuid(id)) return { erro: "Comunicado inválido." };
+  const { supabase } = await exigirAdmin();
+  const { data, error } = await supabase.from("comunicados").update({ fixado }).eq("id", id).select("id");
+  if (error || !data?.length) return { erro: "Não foi possível fixar." };
+  revalidatePath("/");
+  return { sucesso: fixado ? "Fixado no topo do feed." : "Comunicado desafixado." };
+}
+
+export type Interacoes = { curtiram: string[]; vao: string[]; naoVao: string[] };
+
+/** Só diretoria: nomes de quem curtiu e, nos eventos, de quem respondeu Vou / Não vou. */
+export async function quemInteragiu(alvo: Alvo): Promise<Interacoes & Resultado> {
+  const vazio = { curtiram: [], vao: [], naoVao: [] };
+  if (!alvoValido(alvo)) return { ...vazio, erro: "Postagem inválida." };
+  const { supabase } = await exigirAdmin();
+  const [{ data: curtidas }, { data: presencas }, { data: perfis }] = await Promise.all([
+    supabase.from("curtidas").select("membro_id, created_at").eq(coluna(alvo), alvo.id).order("created_at", { ascending: false }),
+    alvo.tipo === "evento"
+      ? supabase.from("agenda_presencas").select("membro_id, vai").eq("evento_id", alvo.id)
+      : Promise.resolve({ data: [] as { membro_id: string; vai: boolean }[] }),
+    supabase.from("profiles").select("id, nome"),
+  ]);
+  const nome = new Map((perfis ?? []).map((p) => [p.id, p.nome]));
+  const nomes = (ids: string[]) => ids.map((i) => nome.get(i) ?? "Membro removido");
+  const ordenar = (lista: string[]) => lista.sort((a, b) => a.localeCompare(b, "pt-BR"));
+  return {
+    curtiram: nomes((curtidas ?? []).map((c) => c.membro_id)),
+    vao: ordenar(nomes((presencas ?? []).filter((p) => p.vai).map((p) => p.membro_id))),
+    naoVao: ordenar(nomes((presencas ?? []).filter((p) => !p.vai).map((p) => p.membro_id))),
+  };
+}

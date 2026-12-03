@@ -1,14 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { Check, Heart, Loader2, MessageCircle, MoreHorizontal, Pencil, Send, Trash2, X } from "lucide-react";
+import { Check, Heart, Loader2, MessageCircle, MoreHorizontal, Pencil, Pin, PinOff, Send, Trash2, Users, X } from "lucide-react";
 import { useEffect, useOptimistic, useRef, useState, useTransition } from "react";
 import { responderPresenca } from "@/app/(app)/calendario/actions";
-import { apagarComentario, comentar, curtir, excluirComunicado, type Alvo } from "@/app/(app)/feed-acoes";
+import { apagarComentario, comentar, curtir, excluirComunicado, fixarComunicado, type Alvo } from "@/app/(app)/feed-acoes";
 import { useConfirmar } from "@/components/confirmar";
 import { LogoUmp } from "@/components/logo-ump";
 import { cx } from "@/components/ui";
 import { anelStory } from "./anel";
+import { JanelaComunicado } from "./novo-comunicado";
+import { QuemInteragiu } from "./quem-interagiu";
 
 export type Comentario = { id: string; autor: string; texto: string; meu: boolean };
 
@@ -21,6 +23,9 @@ export type DadosPostagem = {
   titulo?: string;
   texto?: string | null;
   imagem?: string | null;
+  /** Só comunicados: fixado no topo e se foi editado depois de publicado. */
+  fixado?: boolean;
+  editado?: boolean;
   /** Só eventos. */
   evento?: {
     data: string;
@@ -84,6 +89,15 @@ export function Postagem({ p, admin }: { p: DadosPostagem; admin: boolean }) {
     }
   }
 
+  const [editando, setEditando] = useState(false);
+  const [lista, setLista] = useState<"curtidas" | "vao" | null>(null);
+
+  async function fixar() {
+    const r = await fixarComunicado(p.id, !p.fixado);
+    setAviso(r.erro ?? r.sucesso ?? null);
+    setTimeout(() => setAviso(null), 2500);
+  }
+
   async function excluir() {
     if (!(await confirmar({ titulo: "Excluir este comunicado?", mensagem: "Some do feed para todos, junto com as curtidas e os comentários.", confirmar: "Excluir", perigo: true }))) return;
     const r = await excluirComunicado(p.id);
@@ -93,6 +107,10 @@ export function Postagem({ p, admin }: { p: DadosPostagem; admin: boolean }) {
   return (
     <article id={ancora} className="scroll-mt-20 border-b border-borda/70 bg-superficie pb-3 max-sm:-mx-4 sm:rounded-lg sm:border sm:pb-1">
       {janela}
+      {editando && p.texto && (
+        <JanelaComunicado comunicado={{ id: p.id, texto: p.texto, imagem: p.imagem ?? null }} aoFechar={() => setEditando(false)} />
+      )}
+      {lista && <QuemInteragiu alvo={alvo} abaInicial={lista} aoFechar={() => setLista(null)} />}
 
       {/* Cabeçalho: avatar com anel, nome · tempo, local; menu ⋯ */}
       <header className="flex items-center gap-3 px-3 py-2.5 sm:px-4">
@@ -105,14 +123,31 @@ export function Postagem({ p, admin }: { p: DadosPostagem; admin: boolean }) {
           <p className="truncate text-sm">
             <span className="font-semibold">UMP Jóquei</span>
             <span className="text-suave"> • {p.publicadoCurto}</span>
+            {p.editado && <span className="text-suave"> · editado</span>}
           </p>
-          <p className="truncate text-xs text-suave">{p.evento ? (p.evento.local ?? "Evento") : "Comunicado"}</p>
+          <p className="flex items-center gap-1 truncate text-xs text-suave">
+            {p.fixado && (
+              <span className="inline-flex items-center gap-0.5 font-semibold text-laranja-700 dark:text-laranja-300">
+                <Pin className="size-3 fill-current" aria-hidden /> Fixado ·
+              </span>
+            )}
+            {p.evento ? (p.evento.local ?? "Evento") : "Comunicado"}
+          </p>
         </div>
         <Menu
           itens={[
+            ...(admin && p.tipo === "comunicado"
+              ? [
+                  { rotulo: p.fixado ? "Desafixar do topo" : "Fixar no topo", Icone: p.fixado ? PinOff : Pin, acao: fixar },
+                  { rotulo: "Editar comunicado", Icone: Pencil, acao: () => setEditando(true) },
+                ]
+              : []),
             ...(admin && p.evento ? [{ rotulo: "Editar no calendário", Icone: Pencil, href: `/calendario?data=${p.evento.data}` }] : []),
-            ...(admin && p.tipo === "comunicado" ? [{ rotulo: "Excluir comunicado", Icone: Trash2, perigo: true, acao: excluir }] : []),
+            ...(admin
+              ? [{ rotulo: p.evento ? "Ver curtidas e presenças" : "Ver quem curtiu", Icone: Users, acao: () => setLista(p.evento && !p.evento.passado ? "vao" : "curtidas") }]
+              : []),
             { rotulo: "Compartilhar", Icone: Send, acao: compartilhar },
+            ...(admin && p.tipo === "comunicado" ? [{ rotulo: "Excluir comunicado", Icone: Trash2, perigo: true, acao: excluir }] : []),
           ]}
         />
       </header>
@@ -158,6 +193,9 @@ export function Postagem({ p, admin }: { p: DadosPostagem; admin: boolean }) {
         </div>
       )}
 
+      {/* Comunicado só de texto: o texto é o conteúdo da postagem, acima das ações. */}
+      {!p.imagem && !p.evento && p.texto && <TextoPrincipal texto={p.texto} />}
+
       {/* Ações */}
       <div className="flex items-center px-1.5 pt-1 sm:px-2.5">
         <BotaoIcone rotulo={curtida.curti ? "Descurtir" : "Curtir"} pressionado={curtida.curti} onClick={() => marcarCurtida(!curtida.curti)}>
@@ -172,19 +210,26 @@ export function Postagem({ p, admin }: { p: DadosPostagem; admin: boolean }) {
       </div>
 
       <div className="space-y-1.5 px-3 sm:px-4">
-        {curtida.total > 0 && (
-          <p className="text-sm font-semibold tabular-nums">
-            {curtida.total} {curtida.total === 1 ? "curtida" : "curtidas"}
-          </p>
-        )}
+        {curtida.total > 0 &&
+          (admin ? (
+            <button type="button" onClick={() => setLista("curtidas")} className="text-sm font-semibold tabular-nums hover:text-suave" title="Ver quem curtiu">
+              {curtida.total} {curtida.total === 1 ? "curtida" : "curtidas"}
+            </button>
+          ) : (
+            <p className="text-sm font-semibold tabular-nums">
+              {curtida.total} {curtida.total === 1 ? "curtida" : "curtidas"}
+            </p>
+          ))}
 
         {/* Legenda: "UMP Jóquei" + título/texto, como no Instagram. */}
-        <Legenda p={p} />
+        {(p.imagem || p.evento) && <Legenda p={p} />}
 
         {aviso && <p className="text-sm text-suave">{aviso}</p>}
       </div>
 
-      {p.evento && !p.evento.passado && <Presenca eventoId={p.id} vao={p.evento.vao} minha={p.evento.minhaResposta} />}
+      {p.evento && !p.evento.passado && (
+        <Presenca eventoId={p.id} vao={p.evento.vao} minha={p.evento.minhaResposta} verLista={admin ? () => setLista("vao") : undefined} />
+      )}
 
       <Comentarios alvo={alvo} lista={p.comentarios} admin={admin} campo={campo} confirmar={confirmar} publicado={p.publicadoLongo} />
     </article>
@@ -272,6 +317,22 @@ function Menu({ itens }: { itens: ItemMenu[] }) {
   );
 }
 
+/** Texto de um comunicado sem imagem, em destaque (com "mais" quando é longo). */
+function TextoPrincipal({ texto }: { texto: string }) {
+  const [aberto, setAberto] = useState(false);
+  const longo = texto.length > 320 || texto.split("\n").length > 6;
+  return (
+    <div className="border-y border-borda/60 bg-fundo/60 px-4 py-4 sm:px-5">
+      <p className={cx("text-[16px] leading-relaxed break-words whitespace-pre-line", longo && !aberto && "line-clamp-6")}>{texto}</p>
+      {longo && !aberto && (
+        <button type="button" onClick={() => setAberto(true)} className="mt-1 text-sm font-medium text-suave hover:text-texto">
+          mais
+        </button>
+      )}
+    </div>
+  );
+}
+
 /** Legenda no formato do Instagram: nome em negrito seguido do texto, com "mais" quando é longa. */
 function Legenda({ p }: { p: DadosPostagem }) {
   const [aberto, setAberto] = useState(false);
@@ -296,7 +357,7 @@ function Legenda({ p }: { p: DadosPostagem }) {
   );
 }
 
-function Presenca({ eventoId, vao, minha }: { eventoId: string; vao: number; minha: boolean | null }) {
+function Presenca({ eventoId, vao, minha, verLista }: { eventoId: string; vao: number; minha: boolean | null; verLista?: () => void }) {
   const [otimista, mudar] = useOptimistic(minha, (_, nova: boolean | null) => nova);
   const [pendente, iniciar] = useTransition();
   const [erro, setErro] = useState<string | null>(null);
@@ -332,7 +393,16 @@ function Presenca({ eventoId, vao, minha }: { eventoId: string; vao: number; min
   return (
     <div className="mt-2.5 flex flex-wrap items-center gap-2 px-3 sm:px-4">
       <span className="mr-auto text-[13px] text-suave">
-        <span className="font-semibold text-texto">Você vai?</span> · {total} {total === 1 ? "confirmado" : "confirmados"}
+        <span className="font-semibold text-texto">Você vai?</span> ·{" "}
+        {verLista ? (
+          <button type="button" onClick={verLista} className="underline decoration-dotted underline-offset-2 hover:text-texto" title="Ver quem vai">
+            {total} {total === 1 ? "confirmado" : "confirmados"}
+          </button>
+        ) : (
+          <>
+            {total} {total === 1 ? "confirmado" : "confirmados"}
+          </>
+        )}
       </span>
       {botao(true)}
       {botao(false)}
