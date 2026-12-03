@@ -128,7 +128,7 @@ export default async function PaginaInicio({ searchParams }: PageProps<"/">) {
       {fichaPendenteAgora && (
         <Link
           href="/ficha"
-          className="mb-4 flex items-center gap-3 rounded-[14px] border border-azul-200 bg-azul-50/70 px-4 py-3.5 transition hover:border-azul-300 hover:bg-azul-50 dark:border-azul-900 dark:bg-azul-950/40 dark:hover:border-azul-800"
+          className="group mb-4 flex items-center gap-3 rounded-[14px] border border-azul-200 bg-azul-50 px-4 py-3.5 transition hover:border-azul-300 hover:bg-azul-100/60 dark:border-azul-700/60 dark:bg-azul-900/30 dark:hover:border-azul-600 dark:hover:bg-azul-900/45"
         >
           <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-azul-600 text-white">
             <ClipboardList className="size-[18px]" aria-hidden />
@@ -139,7 +139,10 @@ export default async function PaginaInicio({ searchParams }: PageProps<"/">) {
               {ficha ? "A diretoria pediu para conferir seus dados." : "Leva menos de um minuto e ajuda a diretoria a planejar."}
             </span>
           </span>
-          <ChevronRight className="size-5 shrink-0 text-suave" aria-hidden />
+          <span className="hidden shrink-0 items-center gap-1 rounded-lg bg-azul-600 px-3 py-1.5 text-sm font-semibold text-white transition group-hover:bg-azul-700 sm:inline-flex dark:bg-azul-500 dark:group-hover:bg-azul-400">
+            {ficha ? "Revisar" : "Preencher"} <ChevronRight className="size-4" aria-hidden />
+          </span>
+          <ChevronRight className="size-5 shrink-0 text-azul-600 sm:hidden dark:text-azul-300" aria-hidden />
         </Link>
       )}
 
