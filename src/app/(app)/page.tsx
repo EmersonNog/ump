@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, ChevronRight, ClipboardList, PartyPopper } from "lucide-react";
+import { ArrowRight, ChevronRight, ClipboardList, ImagePlus, Megaphone, PartyPopper } from "lucide-react";
 import { AvisoAuto } from "@/components/aviso-auto";
 import { InstalarApp } from "@/components/instalar-app";
 import { BotaoLink, Vazio, cx } from "@/components/ui";
@@ -9,7 +9,8 @@ import { itensDoMembro, prazo, type Cobranca, type ItemCobranca } from "@/lib/co
 import { fichaPendente } from "@/lib/ficha";
 import { hojeISO, moeda, primeiroDiaDoMes } from "@/lib/format";
 import { Postagem, type DadosPostagem } from "./_feed/postagem";
-import { Stories, type Story } from "./_feed/stories";
+import { NovoComunicado } from "./_feed/novo-comunicado";
+import { Stories, type Fundo, type GrupoStory } from "./_feed/stories";
 
 const FUSO = "America/Sao_Paulo";
 const diaEvento = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
@@ -21,6 +22,16 @@ const DIA = 86_400_000;
 const JANELA_DIAS = 120;
 /** Comunicados publicados nos últimos dias ficam no topo, acima dos próximos eventos. */
 const COMUNICADO_NOVO_DIAS = 7;
+
+/** Iniciais do primeiro e do último nome ("Ana Diretora" → "AD"). */
+const iniciaisDe = (nome: string) =>
+  nome
+    .trim()
+    .split(/\s+/)
+    .filter((_, i, a) => i === 0 || i === a.length - 1)
+    .map((n) => n[0] ?? "")
+    .join("")
+    .toUpperCase() || "UJ";
 
 /** Tempo desde a publicação, como no Instagram: curto ("2 h", "3 d", "12 nov") e longo ("há 2 horas"). */
 function publicadoHa(iso: string, agora: number) {
@@ -53,10 +64,10 @@ export default async function PaginaInicio({ searchParams }: PageProps<"/">) {
   ] = await Promise.all([
     supabase
       .from("agenda_eventos")
-      .select("id, titulo, data, hora, local, descricao, arte_path, created_at")
+      .select("id, titulo, data, hora, local, descricao, arte_path, autor_nome, created_at")
       .gte("data", desde)
       .order("data"),
-    supabase.from("comunicados").select("id, texto, imagem_path, fixado, editado_em, created_at").or(`created_at.gte.${desde},fixado.eq.true`).order("created_at", { ascending: false }),
+    supabase.from("comunicados").select("id, texto, imagem_path, fixado, editado_em, autor_nome, created_at").or(`created_at.gte.${desde},fixado.eq.true`).order("created_at", { ascending: false }),
     supabase.from("cobrancas").select("*").eq("ativa", true),
     supabase.from("pagamentos").select("*").eq("membro_id", perfil.id),
     supabase.from("fichas").select("atualizado_em").eq("membro_id", perfil.id).maybeSingle(),
@@ -66,7 +77,7 @@ export default async function PaginaInicio({ searchParams }: PageProps<"/">) {
   const idsEventos = (eventos ?? []).map((e) => e.id);
   const idsComunicados = (comunicados ?? []).map((c) => c.id);
   const semIds = ["00000000-0000-0000-0000-000000000000"];
-  const [{ data: curtidas }, { data: comentarios }, { data: presencas }] = await Promise.all([
+  const [{ data: curtidas }, { data: comentarios }, { data: presencas }, { data: stories }, { data: meusVistos }] = await Promise.all([
     supabase
       .from("curtidas")
       .select("evento_id, comunicado_id, membro_id")
@@ -77,6 +88,12 @@ export default async function PaginaInicio({ searchParams }: PageProps<"/">) {
       .or(`evento_id.in.(${(idsEventos.length ? idsEventos : semIds).join(",")}),comunicado_id.in.(${(idsComunicados.length ? idsComunicados : semIds).join(",")})`)
       .order("created_at"),
     supabase.from("agenda_presencas").select("evento_id, membro_id, vai").in("evento_id", idsEventos.length ? idsEventos : semIds),
+    supabase
+      .from("stories")
+      .select("id, autor_id, autor_nome, imagem_path, texto, fundo, created_at")
+      .gt("expira_em", new Date(agora).toISOString())
+      .order("created_at"),
+    supabase.from("story_visualizacoes").select("story_id").eq("membro_id", perfil.id),
   ]);
 
   const interacoes = (chave: "evento_id" | "comunicado_id", id: string) => {
@@ -98,6 +115,8 @@ export default async function PaginaInicio({ searchParams }: PageProps<"/">) {
     return {
       tipo: "evento",
       id: e.id,
+      autor: e.autor_nome || "UMP Jóquei",
+      autorIniciais: e.autor_nome ? iniciaisDe(e.autor_nome) : "UJ",
       publicadoCurto: publicadoHa(e.created_at, agora).curto,
       publicadoLongo: publicadoHa(e.created_at, agora).longo,
       titulo: e.titulo,
@@ -122,6 +141,8 @@ export default async function PaginaInicio({ searchParams }: PageProps<"/">) {
   const postagemComunicado = (c: NonNullable<typeof comunicados>[number]): DadosPostagem => ({
     tipo: "comunicado",
     id: c.id,
+    autor: c.autor_nome || "UMP Jóquei",
+    autorIniciais: c.autor_nome ? iniciaisDe(c.autor_nome) : "UJ",
     publicadoCurto: publicadoHa(c.created_at, agora).curto,
     publicadoLongo: publicadoHa(c.created_at, agora).longo,
     texto: c.texto,
@@ -158,7 +179,31 @@ export default async function PaginaInicio({ searchParams }: PageProps<"/">) {
   const prazoUrgente = maisUrgente ? prazo(maisUrgente.cobranca.vencimento, hoje, true) : null;
 
   const fichaPendenteAgora = fichaPendente(ficha, campanha?.criada_em ?? null);
-  const stories: Story[] = proximos.slice(0, 12).map((e) => {
+  // Stories dos admins nas últimas 24 h, agrupados por autor (um círculo por admin).
+  const vistos = new Set((meusVistos ?? []).map((v) => v.story_id));
+  const grupos: GrupoStory[] = [];
+  for (const st of stories ?? []) {
+    let g = grupos.find((x) => x.autorId === st.autor_id);
+    if (!g) {
+      g = { autorId: st.autor_id, nome: st.autor_nome || "Diretoria", iniciais: iniciaisDe(st.autor_nome || "Diretoria"), meu: st.autor_id === perfil.id, itens: [] };
+      grupos.push(g);
+    }
+    g.itens.push({
+      id: st.id,
+      imagem: st.imagem_path ? urlArte(st.imagem_path) : null,
+      texto: st.texto,
+      fundo: st.fundo as Fundo,
+      publicado: publicadoHa(st.created_at, agora).curto,
+      visto: vistos.has(st.id) || st.autor_id === perfil.id,
+    });
+  }
+  // Autor com story mais recente primeiro.
+  const ultimo = new Map<string, string>();
+  for (const st of stories ?? []) ultimo.set(st.autor_id, st.created_at);
+  grupos.sort((a, b) => (ultimo.get(b.autorId) ?? "").localeCompare(ultimo.get(a.autorId) ?? ""));
+
+  // Próximos eventos da lateral (computador).
+  const agenda = proximos.slice(0, 5).map((e) => {
     const data = new Date(`${e.data}T00:00:00Z`);
     return {
       id: e.id,
@@ -237,10 +282,23 @@ export default async function PaginaInicio({ searchParams }: PageProps<"/">) {
           </div>
         )}
 
-        <Stories itens={stories} admin={admin} nome={perfil.nome} />
+        <Stories grupos={grupos} admin={admin} meuId={perfil.id} minhasIniciais={iniciais} />
 
         {/* Ficha pendente no celular (no computador fica na lateral). Mensalidades ficam na barra de baixo. */}
         {cartaoFicha && <div className="mt-3 lg:hidden">{cartaoFicha}</div>}
+
+        {admin && (
+          <div className="mt-3 max-sm:-mx-4 max-sm:border-b max-sm:border-borda/70 max-sm:bg-superficie max-sm:px-4 max-sm:py-3 sm:mt-5">
+            <NovoComunicado nome={perfil.nome}>
+              <span className="flex w-full items-center gap-3 text-left sm:rounded-lg sm:border sm:border-borda sm:bg-superficie sm:px-4 sm:py-3">
+                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-azul-600 text-sm font-bold text-white dark:bg-azul-500">{iniciais}</span>
+                <span className="h-10 flex-1 truncate rounded-full bg-fundo px-4 text-[15px] leading-10 text-suave">Publicar um comunicado…</span>
+                <Megaphone className="size-5 shrink-0 text-suave" aria-hidden />
+                <ImagePlus className="size-5 shrink-0 text-suave max-sm:hidden" aria-hidden />
+              </span>
+            </NovoComunicado>
+          </div>
+        )}
 
         <section aria-label="Feed da UMP" className="mt-3 sm:mt-5 sm:space-y-5">
           {feed.length === 0 ? (
@@ -291,7 +349,7 @@ export default async function PaginaInicio({ searchParams }: PageProps<"/">) {
               </Link>
             </div>
             <ul className="space-y-3">
-              {stories.slice(0, 5).map((s) => (
+              {agenda.map((s) => (
                 <li key={s.id}>
                   <a href={`#p-evento-${s.id}`} className="flex items-center gap-3">
                     {s.imagem ? (

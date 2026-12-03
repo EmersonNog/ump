@@ -13,6 +13,8 @@ export async function GET(request: NextRequest) {
   }
 
   const db = createServiceClient();
+  // Stories vencidos (24 h) saem do banco; as imagens deles viram "sem dono" e são apagadas logo abaixo.
+  await db.from("stories").delete().lt("expira_em", new Date().toISOString());
   const { data: orfaos, error } = await db.rpc("arquivos_orfaos");
   if (error) {
     console.error("[manter-ativo] falha ao consultar o banco", error);

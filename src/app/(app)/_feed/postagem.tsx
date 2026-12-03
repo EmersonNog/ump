@@ -6,7 +6,6 @@ import { useEffect, useOptimistic, useRef, useState, useTransition } from "react
 import { responderPresenca } from "@/app/(app)/calendario/actions";
 import { apagarComentario, comentar, curtir, excluirComunicado, fixarComunicado, type Alvo } from "@/app/(app)/feed-acoes";
 import { useConfirmar } from "@/components/confirmar";
-import { LogoUmp } from "@/components/logo-ump";
 import { cx } from "@/components/ui";
 import { anelStory } from "./anel";
 import { JanelaComunicado } from "./novo-comunicado";
@@ -17,6 +16,9 @@ export type Comentario = { id: string; autor: string; texto: string; meu: boolea
 export type DadosPostagem = {
   tipo: "evento" | "comunicado";
   id: string;
+  /** Admin que publicou (nome e iniciais para o avatar). */
+  autor: string;
+  autorIniciais: string;
   /** "2 h", "3 d", "12 nov" (cabeçalho) e "há 2 horas" (rodapé). */
   publicadoCurto: string;
   publicadoLongo: string;
@@ -115,13 +117,11 @@ export function Postagem({ p, admin }: { p: DadosPostagem; admin: boolean }) {
       {/* Cabeçalho: avatar com anel, nome · tempo, local; menu ⋯ */}
       <header className="flex items-center gap-3 px-3 py-2.5 sm:px-4">
         <span className={cx("shrink-0 rounded-full p-[2px]", anelStory)}>
-          <span className="grid size-8 place-items-center rounded-full bg-superficie ring-2 ring-superficie">
-            <LogoUmp className="h-6" />
-          </span>
+          <span className="grid size-8 place-items-center rounded-full bg-azul-600 text-xs font-bold text-white ring-2 ring-superficie dark:bg-azul-500">{p.autorIniciais}</span>
         </span>
         <div className="min-w-0 flex-1 leading-tight">
           <p className="truncate text-sm">
-            <span className="font-semibold">UMP Jóquei</span>
+            <span className="font-semibold">{p.autor}</span>
             <span className="text-suave"> • {p.publicadoCurto}</span>
             {p.editado && <span className="text-suave"> · editado</span>}
           </p>
@@ -358,7 +358,7 @@ function Legenda({ p }: { p: DadosPostagem }) {
       {texto && (
         <div className={p.titulo ? "mt-0.5" : undefined}>
           <TextoExpansivel longo={longo} linhas="line-clamp-2">
-            <span className="font-semibold">UMP Jóquei</span> {texto}
+            <span className="font-semibold">{p.autor}</span> {texto}
           </TextoExpansivel>
         </div>
       )}

@@ -10,7 +10,8 @@ Tudo cabe nos planos gratuitos: Supabase Free, Vercel Hobby e Web Push sem nenhu
 
 | Membro | Diretoria (admin) |
 | --- | --- |
-| Início em formato de feed: eventos do calendário e comunicados da diretoria, com curtidas, comentários e "Vou / Não vou" | Publicar comunicados (texto + imagem) e moderar comentários |
+| Início em formato de feed: eventos do calendário e comunicados da diretoria (com o nome de quem publicou), com curtidas, comentários e "Vou / Não vou" | Publicar comunicados (texto + imagem) e moderar comentários |
+| Stories da diretoria (24 h, um círculo por admin, anel cinza quando já viu) | Publicar story (foto/arte ou texto com fundo colorido), excluir e ver quem visualizou |
 | Mensalidades: valor em aberto, meses do ano, "Pagar agora" | Fila de comprovantes em análise, com contador |
 | Cadastro/login, recuperação de senha | Aprovar ou recusar novos cadastros |
 | Total em aberto, chave Pix com botão "Copiar" | Conferir comprovante (imagem/PDF), marcar **Pago**, **Não pago** (com motivo) ou voltar para análise |

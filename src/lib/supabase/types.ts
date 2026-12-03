@@ -25,14 +25,14 @@ export type Database = {
           Tables: {
             "agenda_eventos": {
                   Row: {
-                    "arte_path": string | null,"created_at": string,"criado_por": string | null,"data": string,"descricao": string | null,"hora": string | null,"id": string,"local": string | null,"titulo": string
+                    "arte_path": string | null,"autor_nome": string,"created_at": string,"criado_por": string | null,"data": string,"descricao": string | null,"hora": string | null,"id": string,"local": string | null,"titulo": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "arte_path"?: string | null,"created_at"?: string,"criado_por"?: string | null,"data": string,"descricao"?: string | null,"hora"?: string | null,"id"?: string,"local"?: string | null,"titulo": string
+                    "arte_path"?: string | null,"autor_nome"?: string,"created_at"?: string,"criado_por"?: string | null,"data": string,"descricao"?: string | null,"hora"?: string | null,"id"?: string,"local"?: string | null,"titulo": string
                   }
                   Update: {
-                    "arte_path"?: string | null,"created_at"?: string,"criado_por"?: string | null,"data"?: string,"descricao"?: string | null,"hora"?: string | null,"id"?: string,"local"?: string | null,"titulo"?: string
+                    "arte_path"?: string | null,"autor_nome"?: string,"created_at"?: string,"criado_por"?: string | null,"data"?: string,"descricao"?: string | null,"hora"?: string | null,"id"?: string,"local"?: string | null,"titulo"?: string
                   }
                   Relationships: [
                     {
@@ -137,14 +137,14 @@ isOneToOne: false
                   ]
                 },"comunicados": {
                   Row: {
-                    "created_at": string,"criado_por": string | null,"editado_em": string | null,"fixado": boolean,"id": string,"imagem_path": string | null,"texto": string
+                    "autor_nome": string,"created_at": string,"criado_por": string | null,"editado_em": string | null,"fixado": boolean,"id": string,"imagem_path": string | null,"texto": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"criado_por"?: string | null,"editado_em"?: string | null,"fixado"?: boolean,"id"?: string,"imagem_path"?: string | null,"texto": string
+                    "autor_nome"?: string,"created_at"?: string,"criado_por"?: string | null,"editado_em"?: string | null,"fixado"?: boolean,"id"?: string,"imagem_path"?: string | null,"texto": string
                   }
                   Update: {
-                    "created_at"?: string,"criado_por"?: string | null,"editado_em"?: string | null,"fixado"?: boolean,"id"?: string,"imagem_path"?: string | null,"texto"?: string
+                    "autor_nome"?: string,"created_at"?: string,"criado_por"?: string | null,"editado_em"?: string | null,"fixado"?: boolean,"id"?: string,"imagem_path"?: string | null,"texto"?: string
                   }
                   Relationships: [
                     {
@@ -318,6 +318,52 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"stories": {
+                  Row: {
+                    "autor_id": string,"autor_nome": string,"created_at": string,"expira_em": string,"fundo": string,"id": string,"imagem_path": string | null,"texto": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "autor_id"?: string,"autor_nome"?: string,"created_at"?: string,"expira_em"?: string,"fundo"?: string,"id"?: string,"imagem_path"?: string | null,"texto"?: string | null
+                  }
+                  Update: {
+                    "autor_id"?: string,"autor_nome"?: string,"created_at"?: string,"expira_em"?: string,"fundo"?: string,"id"?: string,"imagem_path"?: string | null,"texto"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "stories_autor_id_fkey"
+      columns: ["autor_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"story_visualizacoes": {
+                  Row: {
+                    "membro_id": string,"story_id": string,"visto_em": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "membro_id"?: string,"story_id": string,"visto_em"?: string
+                  }
+                  Update: {
+                    "membro_id"?: string,"story_id"?: string,"visto_em"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "story_visualizacoes_membro_id_fkey"
+      columns: ["membro_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "story_visualizacoes_story_id_fkey"
+      columns: ["story_id"]
+isOneToOne: false
+      referencedRelation: "stories"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"tentativas_recuperacao": {
                   Row: {

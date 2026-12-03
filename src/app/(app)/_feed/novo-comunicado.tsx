@@ -18,7 +18,7 @@ export function NovoComunicado({ nome, children }: { nome: string; children: Rea
   const [aberto, setAberto] = useState(false);
   return (
     <>
-      <button type="button" onClick={() => setAberto(true)} className="group" title={`Novo comunicado, ${nome.split(" ")[0]}`}>
+      <button type="button" onClick={() => setAberto(true)} className="group w-full" title={`Novo comunicado, ${nome.split(" ")[0]}`}>
         {children}
       </button>
       {aberto && <JanelaComunicado aoFechar={() => setAberto(false)} />}
