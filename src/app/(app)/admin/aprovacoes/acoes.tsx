@@ -14,16 +14,21 @@ export function AcoesAprovacao({ id, nome }: { id: string; nome: string }) {
   const [confirmar, janela] = useConfirmar();
 
   const executar = async (tipo: "aprovar" | "recusar") => {
-    if (
-      tipo === "recusar" &&
-      !(await confirmar({
-        titulo: `Recusar o cadastro de ${nome}?`,
-        mensagem: "A conta será apagada e a pessoa não terá acesso ao app. Se for alguém da UMP, ela pode se cadastrar de novo.",
-        confirmar: "Recusar e apagar",
-        perigo: true,
-      }))
-    )
-      return;
+    const sim = await confirmar(
+      tipo === "aprovar"
+        ? {
+            titulo: `Aprovar o cadastro de ${nome}?`,
+            mensagem: "A pessoa passa a acessar o app como membro, e as mensalidades contam a partir do mês do cadastro.",
+            confirmar: "Aprovar",
+          }
+        : {
+            titulo: `Recusar o cadastro de ${nome}?`,
+            mensagem: "A conta será apagada e a pessoa não terá acesso ao app. Se for alguém da UMP, ela pode se cadastrar de novo.",
+            confirmar: "Recusar e apagar",
+            perigo: true,
+          },
+    );
+    if (!sim) return;
     setAcao(tipo);
     iniciar(async () => setResultado(await (tipo === "aprovar" ? aprovarCadastro(id) : recusarCadastro(id))));
   };
