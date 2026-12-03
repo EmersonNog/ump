@@ -20,9 +20,10 @@ export async function GET(request: NextRequest) {
   }
 
   let removidos = 0;
-  const porBucket = Map.groupBy(orfaos ?? [], (o) => o.bucket);
-  for (const [bucket, arquivos] of porBucket) {
-    const { data, error: erroRemover } = await db.storage.from(bucket).remove(arquivos.map((a) => a.nome));
+  const porBucket = new Map<string, string[]>();
+  for (const o of orfaos ?? []) porBucket.set(o.bucket, [...(porBucket.get(o.bucket) ?? []), o.nome]);
+  for (const [bucket, nomes] of porBucket) {
+    const { data, error: erroRemover } = await db.storage.from(bucket).remove(nomes);
     if (erroRemover) console.error("[manter-ativo] falha ao apagar arquivos sem dono", bucket, erroRemover);
     removidos += data?.length ?? 0;
   }
