@@ -89,11 +89,7 @@ export async function recuperarSenha(_: EstadoForm, form: FormData): Promise<Est
   const emailHash = createHash("sha256").update(email).digest("hex");
   const { data: esperar, error: erroLimite } = await createServiceClient().rpc("registrar_tentativa_recuperacao", { p_email_hash: emailHash });
   if (erroLimite) return { erro: "Não foi possível concluir. Tente novamente." };
-  if (esperar > 0) {
-    return {
-      erro: `Você já pediu 3 links de recuperação para este e-mail na última hora. Por segurança, aguarde ${esperar} ${esperar === 1 ? "minuto" : "minutos"} para pedir de novo. Enquanto isso, confira também a caixa de spam.`,
-    };
-  }
+  if (esperar > 0) return { erro: `Limite atingido. Tente novamente em ${esperar}\u00a0min.` };
 
   const supabase = await createClient();
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
