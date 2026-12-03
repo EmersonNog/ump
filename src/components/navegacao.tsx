@@ -18,6 +18,7 @@ import {
   UserCheck,
   UserRound,
   Users,
+  Wallet,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { sair } from "@/app/(auth)/actions";
@@ -43,7 +44,8 @@ export const TOM_MENU = {
 /** Telas do app; `busca` acrescenta sinônimos para o "Buscar tela". */
 function telas(admin: boolean, pendentes: number, aprovacoes: number) {
   const membro: Item[] = [
-    { href: "/", rotulo: "Início", Icone: Home, busca: "pagar mensalidade pix" },
+    { href: "/", rotulo: "Início", Icone: Home, busca: "feed eventos comunicados avisos curtir comentar" },
+    { href: "/mensalidades", rotulo: "Mensalidades", Icone: Wallet, busca: "pagar mensalidade pix cobranças em aberto" },
     { href: "/calendario", rotulo: "Calendário", Icone: CalendarDays, busca: "agenda eventos presença" },
     { href: "/historico", rotulo: "Histórico", Icone: History, busca: "pagamentos comprovantes enviados" },
     { href: "/perfil", rotulo: "Perfil", Icone: UserRound, busca: "conta dados telefone tema notificações ficha cadastral formulário" },
@@ -62,7 +64,8 @@ function telas(admin: boolean, pendentes: number, aprovacoes: number) {
 }
 
 function ativo(pathname: string, href: string) {
-  if (href === "/") return pathname === "/" || pathname.startsWith("/pagar");
+  if (href === "/") return pathname === "/";
+  if (href === "/mensalidades") return pathname.startsWith("/mensalidades") || pathname.startsWith("/pagar");
   if (href === "/admin") return pathname === "/admin" || pathname.startsWith("/admin/pagamentos");
   if (href === "/perfil") return pathname.startsWith("/perfil") || pathname.startsWith("/ficha");
   return pathname.startsWith(href);
@@ -259,8 +262,10 @@ export function BarraInferior({ admin, pendentes }: { admin: boolean; pendentes:
   const pathname = usePathname();
   const itens: Item[] = [
     { href: "/", rotulo: "Início", Icone: Home },
+    { href: "/mensalidades", rotulo: "Mensalidades", Icone: Wallet },
     { href: "/calendario", rotulo: "Calendário", Icone: CalendarDays },
-    { href: "/historico", rotulo: "Histórico", Icone: History },
+    // Com o item Admin a barra lotaria: para a diretoria, o Histórico fica dentro de Mensalidades.
+    ...(admin ? [] : [{ href: "/historico", rotulo: "Histórico", Icone: History }]),
     ...(admin ? [{ href: "/admin", rotulo: "Admin", Icone: ShieldCheck, contador: pendentes }] : []),
     { href: "/perfil", rotulo: "Perfil", Icone: UserRound },
   ];

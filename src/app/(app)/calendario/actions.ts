@@ -103,5 +103,6 @@ export async function responderPresenca(eventoId: string, vai: boolean | null): 
   if (error) return { erro: "Não foi possível salvar sua resposta." };
 
   revalidatePath("/calendario");
+  revalidatePath("/");
   return {};
 }

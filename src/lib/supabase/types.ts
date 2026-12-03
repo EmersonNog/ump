@@ -103,6 +103,90 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"comentarios": {
+                  Row: {
+                    "autor_nome": string,"comunicado_id": string | null,"created_at": string,"evento_id": string | null,"id": string,"membro_id": string,"texto": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "autor_nome"?: string,"comunicado_id"?: string | null,"created_at"?: string,"evento_id"?: string | null,"id"?: string,"membro_id"?: string,"texto": string
+                  }
+                  Update: {
+                    "autor_nome"?: string,"comunicado_id"?: string | null,"created_at"?: string,"evento_id"?: string | null,"id"?: string,"membro_id"?: string,"texto"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "comentarios_comunicado_id_fkey"
+      columns: ["comunicado_id"]
+isOneToOne: false
+      referencedRelation: "comunicados"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "comentarios_evento_id_fkey"
+      columns: ["evento_id"]
+isOneToOne: false
+      referencedRelation: "agenda_eventos"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "comentarios_membro_id_fkey"
+      columns: ["membro_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"comunicados": {
+                  Row: {
+                    "created_at": string,"criado_por": string | null,"id": string,"imagem_path": string | null,"texto": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"criado_por"?: string | null,"id"?: string,"imagem_path"?: string | null,"texto": string
+                  }
+                  Update: {
+                    "created_at"?: string,"criado_por"?: string | null,"id"?: string,"imagem_path"?: string | null,"texto"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "comunicados_criado_por_fkey"
+      columns: ["criado_por"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"curtidas": {
+                  Row: {
+                    "comunicado_id": string | null,"created_at": string,"evento_id": string | null,"id": string,"membro_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "comunicado_id"?: string | null,"created_at"?: string,"evento_id"?: string | null,"id"?: string,"membro_id"?: string
+                  }
+                  Update: {
+                    "comunicado_id"?: string | null,"created_at"?: string,"evento_id"?: string | null,"id"?: string,"membro_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "curtidas_comunicado_id_fkey"
+      columns: ["comunicado_id"]
+isOneToOne: false
+      referencedRelation: "comunicados"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "curtidas_evento_id_fkey"
+      columns: ["evento_id"]
+isOneToOne: false
+      referencedRelation: "agenda_eventos"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "curtidas_membro_id_fkey"
+      columns: ["membro_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"fichas": {
                   Row: {
                     "atualizado_em": string,"criado_em": string,"deficiencia": string,"escolaridade": string,"estado_civil": string,"faixa_etaria": string,"genero": string,"membro_id": string,"nome_completo": string,"outras_necessidades": string,"tem_filhos": boolean

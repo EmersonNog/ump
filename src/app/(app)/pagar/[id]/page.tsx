@@ -35,8 +35,8 @@ export default async function PaginaPagar({ params }: PageProps<"/pagar/[id]">) 
       <Titulo
         migalha={
           <>
-            <Link href="/" className="transition hover:text-texto">
-              Início
+            <Link href="/mensalidades" className="transition hover:text-texto">
+              Mensalidades
             </Link>{" "}
             › Pagar
           </>

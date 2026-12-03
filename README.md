@@ -10,7 +10,9 @@ Tudo cabe nos planos gratuitos: Supabase Free, Vercel Hobby e Web Push sem nenhu
 
 | Membro | Diretoria (admin) |
 | --- | --- |
-| Cadastro/login, recuperação de senha | Fila de comprovantes em análise, com contador |
+| Início em formato de feed: eventos do calendário e comunicados da diretoria, com curtidas, comentários e "Vou / Não vou" | Publicar comunicados (texto + imagem) e moderar comentários |
+| Mensalidades: valor em aberto, meses do ano, "Pagar agora" | Fila de comprovantes em análise, com contador |
+| Cadastro/login, recuperação de senha | Aprovar ou recusar novos cadastros |
 | Total em aberto, chave Pix com botão "Copiar" | Conferir comprovante (imagem/PDF), marcar **Pago**, **Não pago** (com motivo) ou voltar para análise |
 | Informar pagamento: foto/print/PDF (fotos são comprimidas no aparelho) | Criar eventos e gerar as 12 mensalidades do ano |
 | Histórico com status e motivo de recusa; reenviar quando "não pago" | Situação de cada membro por cobrança (quem falta pagar) |
@@ -71,6 +73,7 @@ Quem recebe notificação (só contas **ativas**; cadastro aguardando aprovaçã
 | Pagamento confirmado ✅ / não aprovado | Admin marca pago ou não pago | Só o membro dono do pagamento |
 | Nova cobrança / Mensalidades do ano | Admin cria cobrança com "avisar" | Todos (membros e admins) |
 | Nova programação | Admin cria evento no calendário com "avisar" | Todos (membros e admins) |
+| Comunicado da UMP | Admin publica comunicado com "Notificar os membros" | Todos (membros e admins) |
 | Atualize sua ficha cadastral | Admin pede atualização das fichas | Todos (membros e admins) |
 | Notificações ativadas 🔔 | A pessoa liga as notificações | Só ela (teste) |
 

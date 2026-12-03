@@ -81,7 +81,7 @@ export function FormComprovante({
         return;
       }
       navigator.vibrate?.([40, 30, 40]);
-      router.replace("/?enviado=1");
+      router.replace("/mensalidades?enviado=1");
     });
   }
 

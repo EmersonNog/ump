@@ -71,7 +71,7 @@ export async function revisarPagamento(
       { usuarios: [pagamento.membro_id] },
       status === "pago"
         ? { title: "Pagamento confirmado ✅", body: `${titulo} · ${moeda(pagamento.valor)}`, url: "/historico", tag: `pg-${id}` }
-        : { title: "Pagamento não aprovado", body: `${titulo}: ${motivoLimpo}`, url: "/", tag: `pg-${id}` },
+        : { title: "Pagamento não aprovado", body: `${titulo}: ${motivoLimpo}`, url: "/mensalidades", tag: `pg-${id}` },
     );
   }
 
@@ -109,7 +109,7 @@ export async function criarEvento(_: Resultado, form: FormData): Promise<Resulta
   if (error) return { erro: "Não foi possível criar o evento." };
 
   if (avisar) {
-    notificar({ papel: "todos" }, { title: "Nova cobrança: " + titulo, body: `Valor: ${moeda(valor)}`, url: "/", tag: "nova-cobranca" });
+    notificar({ papel: "todos" }, { title: "Nova cobrança: " + titulo, body: `Valor: ${moeda(valor)}`, url: "/mensalidades", tag: "nova-cobranca" });
   }
 
   revalidatePath("/", "layout");
@@ -154,7 +154,7 @@ export async function gerarMensalidades(_: Resultado, form: FormData): Promise<R
   if (avisar) {
     notificar(
       { papel: "todos" },
-      { title: `Mensalidades de ${ano}`, body: `Já disponíveis no app · ${moeda(valor)}/mês`, url: "/", tag: "nova-cobranca" },
+      { title: `Mensalidades de ${ano}`, body: `Já disponíveis no app · ${moeda(valor)}/mês`, url: "/mensalidades", tag: "nova-cobranca" },
     );
   }
 
