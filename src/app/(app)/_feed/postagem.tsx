@@ -317,40 +317,50 @@ function Menu({ itens }: { itens: ItemMenu[] }) {
   );
 }
 
-/** Texto de um comunicado sem imagem, em destaque (com "mais" quando é longo). */
+/** Texto de um comunicado sem imagem, em destaque (com "ver mais"/"ver menos" quando é longo). */
 function TextoPrincipal({ texto }: { texto: string }) {
-  const [aberto, setAberto] = useState(false);
   const longo = texto.length > 320 || texto.split("\n").length > 6;
   return (
     <div className="border-y border-borda/60 bg-fundo/60 px-4 py-4 sm:px-5">
-      <p className={cx("text-[16px] leading-relaxed break-words whitespace-pre-line", longo && !aberto && "line-clamp-6")}>{texto}</p>
-      {longo && !aberto && (
-        <button type="button" onClick={() => setAberto(true)} className="mt-1 text-sm font-medium text-suave hover:text-texto">
-          mais
-        </button>
-      )}
+      <TextoExpansivel longo={longo} linhas="line-clamp-6" className="text-[16px] leading-relaxed">
+        {texto}
+      </TextoExpansivel>
     </div>
   );
 }
 
-/** Legenda no formato do Instagram: nome em negrito seguido do texto, com "mais" quando é longa. */
-function Legenda({ p }: { p: DadosPostagem }) {
+/** Texto cortado com "ver mais" e, depois de aberto, "ver menos". */
+function TextoExpansivel({ longo, linhas, className, children }: { longo: boolean; linhas: string; className?: string; children: React.ReactNode }) {
   const [aberto, setAberto] = useState(false);
+  return (
+    <>
+      <p className={cx("break-words whitespace-pre-line", className, longo && !aberto && linhas)}>{children}</p>
+      {longo && (
+        <button type="button" onClick={() => setAberto(!aberto)} className="mt-0.5 text-sm font-medium text-suave hover:text-texto">
+          {aberto ? "ver menos" : "ver mais"}
+        </button>
+      )}
+    </>
+  );
+}
+
+/**
+ * Legenda no formato do Instagram: no evento, o nome vem como título próprio (não colado em "UMP Jóquei");
+ * a descrição vem como "UMP Jóquei texto…", com "ver mais"/"ver menos" quando é longa.
+ */
+function Legenda({ p }: { p: DadosPostagem }) {
   const detalhes = p.evento ? [p.evento.quando, p.evento.hora].filter(Boolean).join(" · ") : null;
-  const corpo = [p.titulo, p.texto].filter(Boolean).join("\n");
-  if (!corpo && !detalhes) return null;
-  const longo = corpo.length > 140 || corpo.split("\n").length > 2;
+  const texto = p.texto ?? "";
+  const longo = texto.length > 140 || texto.split("\n").length > 2;
   return (
     <div className="text-sm leading-snug">
-      <p className={cx("break-words whitespace-pre-line", longo && !aberto && "line-clamp-2")}>
-        <span className="font-semibold">UMP Jóquei</span> {p.titulo && <span className="font-semibold">{p.titulo}</span>}
-        {p.titulo && p.texto ? "\n" : ""}
-        {p.texto}
-      </p>
-      {longo && !aberto && (
-        <button type="button" onClick={() => setAberto(true)} className="text-suave hover:text-texto">
-          mais
-        </button>
+      {p.titulo && <p className="text-[15px] font-semibold break-words">{p.titulo}</p>}
+      {texto && (
+        <div className={p.titulo ? "mt-0.5" : undefined}>
+          <TextoExpansivel longo={longo} linhas="line-clamp-2">
+            <span className="font-semibold">UMP Jóquei</span> {texto}
+          </TextoExpansivel>
+        </div>
       )}
       {detalhes && <p className="mt-1 text-[13px] text-suave first-letter:uppercase">📅 {detalhes}</p>}
     </div>
