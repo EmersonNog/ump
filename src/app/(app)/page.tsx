@@ -139,7 +139,7 @@ export default async function PaginaInicio({ searchParams }: PageProps<"/">) {
               {ficha ? "A diretoria pediu para conferir seus dados." : "Leva menos de um minuto e ajuda a diretoria a planejar."}
             </span>
           </span>
-          <span className="hidden shrink-0 items-center gap-1 rounded-lg bg-azul-600 px-3 py-1.5 text-sm font-semibold text-white transition group-hover:bg-azul-700 sm:inline-flex dark:bg-azul-500 dark:group-hover:bg-azul-400">
+          <span className="hidden shrink-0 items-center gap-1 rounded-lg bg-azul-600 px-3 py-1.5 text-sm font-semibold text-white transition group-hover:bg-azul-700 sm:inline-flex dark:bg-azul-500 dark:group-hover:bg-azul-600">
             {ficha ? "Revisar" : "Preencher"} <ChevronRight className="size-4" aria-hidden />
           </span>
           <ChevronRight className="size-5 shrink-0 text-azul-600 sm:hidden dark:text-azul-300" aria-hidden />
