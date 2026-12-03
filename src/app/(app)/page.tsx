@@ -239,11 +239,8 @@ export default async function PaginaInicio({ searchParams }: PageProps<"/">) {
 
         <Stories itens={stories} admin={admin} nome={perfil.nome} />
 
-        {/* Pendências no celular (no computador ficam na lateral). */}
-        <div className="mt-3 space-y-2.5 lg:hidden">
-          {cartaoMensalidades}
-          {cartaoFicha}
-        </div>
+        {/* Ficha pendente no celular (no computador fica na lateral). Mensalidades ficam na barra de baixo. */}
+        {cartaoFicha && <div className="mt-3 lg:hidden">{cartaoFicha}</div>}
 
         <section aria-label="Feed da UMP" className="mt-3 sm:mt-5 sm:space-y-5">
           {feed.length === 0 ? (
