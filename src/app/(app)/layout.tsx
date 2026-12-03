@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { BarraInferior, MenuLateral } from "@/components/navegacao";
+import { SincronizarAparelho } from "@/components/sincronizar-aparelho";
 import { BotaoTema } from "@/components/tema";
 import { LogoUmp } from "@/components/logo-ump";
 import { exigirSessao } from "@/lib/auth";
@@ -39,6 +40,7 @@ export default async function LayoutApp({ children }: { children: ReactNode }) {
       </div>
 
       <BarraInferior admin={admin} pendentes={pendentes + aprovacoes} />
+      <SincronizarAparelho />
     </div>
   );
 }

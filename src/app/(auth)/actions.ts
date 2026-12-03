@@ -71,7 +71,7 @@ export async function cadastrar(_: EstadoForm, form: FormData): Promise<EstadoFo
   });
   if (error) return { erro: traduzir(error) };
 
-  // Conta nova nasce aguardando aprovação; a diretoria é avisada para ativar em Membros.
+  // Conta nova nasce aguardando aprovação; só a diretoria é avisada (Diretoria → Aprovações).
   notificar(
     { papel: "admin" },
     { title: "Novo cadastro aguardando aprovação", body: `${nome} · ${email}`, url: "/admin/aprovacoes", tag: "novo-cadastro" },

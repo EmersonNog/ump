@@ -62,15 +62,20 @@ Abra http://localhost:3000 e cadastre-se: você será o admin.
 - **iPhone (iOS 16.4+):** Safari → Compartilhar → *Adicionar à Tela de Início*. No iPhone, as notificações só funcionam com o app instalado.
 - Para ativar, cada pessoa liga a chave em **Perfil → Notificações**.
 
-Quem recebe notificação:
+Quem recebe notificação (só contas **ativas**; cadastro aguardando aprovação ou desativado não recebe nada):
 
-| Evento | Quem recebe |
-| --- | --- |
-| Membro envia comprovante | Admins |
-| Novo cadastro aguardando aprovação | Admins |
-| Admin marca pago / não pago | O membro |
-| Nova cobrança criada (opcional) | Todos os membros ativos |
-| Nova programação no calendário (opcional) | Todos os membros ativos |
+| Notificação | Quando | Quem recebe |
+| --- | --- | --- |
+| Novo comprovante | Membro envia comprovante | Só admins |
+| Novo cadastro aguardando aprovação | Alguém cria conta | Só admins |
+| Pagamento confirmado ✅ / não aprovado | Admin marca pago ou não pago | Só o membro dono do pagamento |
+| Nova cobrança / Mensalidades do ano | Admin cria cobrança com "avisar" | Todos (membros e admins) |
+| Nova programação | Admin cria evento no calendário com "avisar" | Todos (membros e admins) |
+| Atualize sua ficha cadastral | Admin pede atualização das fichas | Todos (membros e admins) |
+| Notificações ativadas 🔔 | A pessoa liga as notificações | Só ela (teste) |
+
+A notificação vai para o **aparelho**. Ao abrir o app, o aparelho passa a ser da conta logada nele, e **Sair** desliga as
+notificações daquele aparelho — assim um aparelho usado antes por um admin não continua recebendo avisos da diretoria.
 
 ## Livro financeiro (Admin → Painel financeiro)
 
