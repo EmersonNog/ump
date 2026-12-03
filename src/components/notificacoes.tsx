@@ -95,15 +95,13 @@ export function Notificacoes() {
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center gap-3">
-        {estado === "ativo" ? (
-          <Bell className="size-5 shrink-0 text-suave" aria-hidden />
-        ) : (
-          <BellOff className="size-5 shrink-0 text-suave" aria-hidden />
-        )}
+      <div className="flex items-center gap-3.5">
+        <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-azul-50 text-azul-700 dark:bg-azul-950/60 dark:text-azul-200">
+          {estado === "ativo" ? <Bell className="size-[18px]" aria-hidden /> : <BellOff className="size-[18px]" aria-hidden />}
+        </span>
         <div className="min-w-0 flex-1">
           <p className="font-medium">Notificações</p>
-          <p className="text-sm text-suave">{textos[estado]}</p>
+          <p className="mt-0.5 text-sm text-suave">{textos[estado]}</p>
         </div>
         {(estado === "ativo" || estado === "inativo") && (
           <button
