@@ -20,18 +20,24 @@ type NovoPagamento = {
 
 export async function registrarPagamento(dados: NovoPagamento): Promise<Resultado> {
   const { supabase, perfil } = await exigirSessao();
+  // O arquivo já foi enviado pelo navegador; se o pagamento não for registrado, ele é apagado para não ficar sem dono.
+  const proprio = dados.comprovantePath.startsWith(`${perfil.id}/`);
+  const falhar = async (erro: string): Promise<Resultado> => {
+    if (proprio) await supabase.storage.from("comprovantes").remove([dados.comprovantePath]);
+    return { erro };
+  };
 
+  if (!proprio) return { erro: "Comprovante inválido." };
   const valor = lerValor(dados.valor);
-  if (!valor) return { erro: "Informe o valor pago." };
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(dados.dataPagamento)) return { erro: "Informe a data do pagamento." };
-  if (!dados.comprovantePath.startsWith(`${perfil.id}/`)) return { erro: "Comprovante inválido." };
+  if (!valor) return falhar("Informe o valor pago.");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dados.dataPagamento)) return falhar("Informe a data do pagamento.");
 
   const { data: cobranca } = await supabase
     .from("cobrancas")
     .select("id, tipo, titulo, competencia, ativa")
     .eq("id", dados.cobrancaId)
     .single();
-  if (!cobranca?.ativa) return { erro: "Esta cobrança não está mais disponível." };
+  if (!cobranca?.ativa) return falhar("Esta cobrança não está mais disponível.");
 
   const { error } = await supabase.from("pagamentos").insert({
     cobranca_id: cobranca.id,
@@ -43,13 +49,9 @@ export async function registrarPagamento(dados: NovoPagamento): Promise<Resultad
   });
 
   if (error) {
-    await supabase.storage.from("comprovantes").remove([dados.comprovantePath]);
-    return {
-      erro:
-        error.code === "23505"
-          ? "Você já enviou um comprovante para esta cobrança."
-          : "Não foi possível registrar o pagamento. Tente novamente.",
-    };
+    return falhar(
+      error.code === "23505" ? "Você já enviou um comprovante para esta cobrança." : "Não foi possível registrar o pagamento. Tente novamente.",
+    );
   }
 
   notificar(

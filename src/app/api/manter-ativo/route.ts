@@ -3,7 +3,8 @@ import { createServiceClient } from "@/lib/supabase/server";
 
 /**
  * Chamado 1x por dia pelo Vercel Cron (vercel.json).
- * Faz uma consulta real ao banco para o Supabase Free não pausar o projeto por inatividade.
+ * Faz uma consulta real ao banco para o Supabase Free não pausar o projeto por inatividade
+ * e apaga do Storage os arquivos sem dono (comprovante sem pagamento, arte sem evento) com mais de 1 dia.
  */
 export async function GET(request: NextRequest) {
   const segredo = process.env.CRON_SECRET;
@@ -11,10 +12,20 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ erro: "não autorizado" }, { status: 401 });
   }
 
-  const { error } = await createServiceClient().from("cobrancas").select("id").limit(1);
+  const db = createServiceClient();
+  const { data: orfaos, error } = await db.rpc("arquivos_orfaos");
   if (error) {
     console.error("[manter-ativo] falha ao consultar o banco", error);
     return NextResponse.json({ ok: false }, { status: 500 });
   }
-  return NextResponse.json({ ok: true, em: new Date().toISOString() });
+
+  let removidos = 0;
+  const porBucket = Map.groupBy(orfaos ?? [], (o) => o.bucket);
+  for (const [bucket, arquivos] of porBucket) {
+    const { data, error: erroRemover } = await db.storage.from(bucket).remove(arquivos.map((a) => a.nome));
+    if (erroRemover) console.error("[manter-ativo] falha ao apagar arquivos sem dono", bucket, erroRemover);
+    removidos += data?.length ?? 0;
+  }
+
+  return NextResponse.json({ ok: true, arquivosSemDonoApagados: removidos, em: new Date().toISOString() });
 }

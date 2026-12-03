@@ -241,7 +241,12 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "is_admin":
+            "arquivos_orfaos":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "bucket": string,"nome": string
+            }[]
+                           },
+"is_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "membro_ativo":
