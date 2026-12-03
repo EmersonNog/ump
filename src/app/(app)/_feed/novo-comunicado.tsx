@@ -1,7 +1,7 @@
 "use client";
 
-import { ImagePlus, Megaphone, X } from "lucide-react";
-import { useActionState, useEffect, useRef, useState } from "react";
+import { ImagePlus, X } from "lucide-react";
+import { useActionState, useEffect, useRef, useState, type ReactNode } from "react";
 import { publicarComunicado, type Resultado } from "@/app/(app)/feed-acoes";
 import { BotaoEnviar } from "@/components/botao-enviar";
 import { AreaTexto, Aviso, Botao } from "@/components/ui";
@@ -9,29 +9,18 @@ import { BUCKET_ARTES } from "@/lib/arte";
 import { otimizarImagem } from "@/lib/imagem";
 import { createClient } from "@/lib/supabase/client";
 
-/** Só diretoria: caixa "Escreva um comunicado…" que abre a janela de publicação (texto + imagem opcional). */
-export function NovoComunicado({ nome }: { nome: string }) {
+/** Só diretoria: o conteúdo (`children`) vira o botão que abre a janela de publicação (texto + imagem opcional). */
+export function NovoComunicado({ nome, children }: { nome: string; children: ReactNode }) {
   const [aberto, setAberto] = useState(false);
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setAberto(true)}
-        className="flex w-full items-center gap-3 rounded-[14px] border border-borda bg-superficie px-4 py-3 text-left transition hover:border-azul-300 dark:hover:border-azul-700"
-      >
-        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-laranja-50 text-laranja-700 dark:bg-laranja-950/50 dark:text-laranja-300">
-          <Megaphone className="size-5" aria-hidden />
-        </span>
-        <span className="h-10 flex-1 rounded-full bg-fundo px-4 text-[15px] leading-10 text-suave">
-          Escreva um comunicado, {nome.split(" ")[0]}…
-        </span>
-        <ImagePlus className="size-5 shrink-0 text-suave max-sm:hidden" aria-hidden />
+      <button type="button" onClick={() => setAberto(true)} className="group" title={`Novo comunicado, ${nome.split(" ")[0]}`}>
+        {children}
       </button>
       {aberto && <Janela aoFechar={() => setAberto(false)} />}
     </>
   );
 }
-
 function Janela({ aoFechar }: { aoFechar: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [arquivo, setArquivo] = useState<File | null>(null);

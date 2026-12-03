@@ -2,18 +2,16 @@ import Link from "next/link";
 import { ArrowRight, ChevronRight, ClipboardList, PartyPopper } from "lucide-react";
 import { AvisoAuto } from "@/components/aviso-auto";
 import { InstalarApp } from "@/components/instalar-app";
-import { BotaoLink, Titulo, Vazio, cx } from "@/components/ui";
+import { BotaoLink, Vazio, cx } from "@/components/ui";
 import { urlArte } from "@/lib/arte";
 import { exigirSessao } from "@/lib/auth";
 import { itensDoMembro, prazo, type Cobranca, type ItemCobranca } from "@/lib/cobrancas";
 import { fichaPendente } from "@/lib/ficha";
 import { hojeISO, moeda, primeiroDiaDoMes } from "@/lib/format";
-import { NovoComunicado } from "./_feed/novo-comunicado";
 import { Postagem, type DadosPostagem } from "./_feed/postagem";
+import { Stories, type Story } from "./_feed/stories";
 
 const FUSO = "America/Sao_Paulo";
-const horaSP = new Intl.DateTimeFormat("pt-BR", { hour: "numeric", hourCycle: "h23", timeZone: FUSO });
-const dataExtenso = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long", timeZone: FUSO });
 const diaEvento = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
 const mesCurto = new Intl.DateTimeFormat("pt-BR", { month: "short", timeZone: "UTC" });
 const diaMes = new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "short", timeZone: FUSO });
@@ -24,16 +22,17 @@ const JANELA_DIAS = 120;
 /** Comunicados publicados nos últimos dias ficam no topo, acima dos próximos eventos. */
 const COMUNICADO_NOVO_DIAS = 7;
 
-/** "agora", "há 5 min", "há 3 h", "há 2 dias" ou a data, como nas redes. */
-function publicadoHa(iso: string, agora: number, curto = false) {
+/** Tempo desde a publicação, como no Instagram: curto ("2 h", "3 d", "12 nov") e longo ("há 2 horas"). */
+function publicadoHa(iso: string, agora: number) {
   const min = Math.max(0, Math.round((agora - Date.parse(iso)) / 60_000));
-  if (min < 1) return "agora";
-  if (min < 60) return curto ? `${min} min` : `há ${min} min`;
   const h = Math.round(min / 60);
-  if (h < 24) return curto ? `${h} h` : `há ${h} h`;
   const d = Math.round(h / 24);
-  if (d < 7) return curto ? `${d} d` : `há ${d} ${d === 1 ? "dia" : "dias"}`;
-  return diaMes.format(new Date(iso)).replace(".", "");
+  const data = diaMes.format(new Date(iso)).replace(".", "");
+  if (min < 1) return { curto: "agora", longo: "agora mesmo" };
+  if (min < 60) return { curto: `${min} min`, longo: `há ${min} ${min === 1 ? "minuto" : "minutos"}` };
+  if (h < 24) return { curto: `${h} h`, longo: `há ${h} ${h === 1 ? "hora" : "horas"}` };
+  if (d < 7) return { curto: `${d} d`, longo: `há ${d} ${d === 1 ? "dia" : "dias"}` };
+  return { curto: data, longo: data };
 }
 
 export default async function PaginaInicio({ searchParams }: PageProps<"/">) {
@@ -87,7 +86,7 @@ export default async function PaginaInicio({ searchParams }: PageProps<"/">) {
       curti: minhas.some((c) => c.membro_id === perfil.id),
       comentarios: (comentarios ?? [])
         .filter((c) => c[chave] === id)
-        .map((c) => ({ id: c.id, autor: c.autor_nome, texto: c.texto, quando: publicadoHa(c.created_at, agora, true), meu: c.membro_id === perfil.id })),
+        .map((c) => ({ id: c.id, autor: c.autor_nome, texto: c.texto, meu: c.membro_id === perfil.id })),
     };
   };
 
@@ -99,7 +98,8 @@ export default async function PaginaInicio({ searchParams }: PageProps<"/">) {
     return {
       tipo: "evento",
       id: e.id,
-      publicado: publicadoHa(e.created_at, agora),
+      publicadoCurto: publicadoHa(e.created_at, agora).curto,
+      publicadoLongo: publicadoHa(e.created_at, agora).longo,
       titulo: e.titulo,
       texto: e.descricao,
       imagem: e.arte_path ? urlArte(e.arte_path) : null,
@@ -122,7 +122,8 @@ export default async function PaginaInicio({ searchParams }: PageProps<"/">) {
   const postagemComunicado = (c: NonNullable<typeof comunicados>[number]): DadosPostagem => ({
     tipo: "comunicado",
     id: c.id,
-    publicado: publicadoHa(c.created_at, agora),
+    publicadoCurto: publicadoHa(c.created_at, agora).curto,
+    publicadoLongo: publicadoHa(c.created_at, agora).longo,
     texto: c.texto,
     imagem: c.imagem_path ? urlArte(c.imagem_path) : null,
     ...interacoes("comunicado_id", c.id),
@@ -153,83 +154,96 @@ export default async function PaginaInicio({ searchParams }: PageProps<"/">) {
   const prazoUrgente = maisUrgente ? prazo(maisUrgente.cobranca.vencimento, hoje, true) : null;
 
   const fichaPendenteAgora = fichaPendente(ficha, campanha?.criada_em ?? null);
-  const hora = Number(horaSP.format(new Date()));
-  const saudacao = hora < 12 ? "Bom dia" : hora < 18 ? "Boa tarde" : "Boa noite";
-  const hojeExtenso = dataExtenso.format(new Date());
+  const stories: Story[] = proximos.slice(0, 12).map((e) => {
+    const data = new Date(`${e.data}T00:00:00Z`);
+    return {
+      id: e.id,
+      rotulo: e.titulo,
+      imagem: e.arte_path ? urlArte(e.arte_path) : null,
+      dia: String(data.getUTCDate()),
+      mes: mesCurto.format(data).replace(".", ""),
+      hoje: e.data === hoje,
+    };
+  });
+  const iniciais = perfil.nome
+    .trim()
+    .split(/\s+/)
+    .filter((_, i, a) => i === 0 || i === a.length - 1)
+    .map((n) => n[0])
+    .join("")
+    .toUpperCase();
 
-  return (
-    <div>
-      <Titulo migalha={hojeExtenso.charAt(0).toUpperCase() + hojeExtenso.slice(1)}>
-        {saudacao}, {perfil.nome.split(" ")[0]}
-      </Titulo>
-
-      {(senha === "alterada" || fichaSalva === "salva") && (
-        <div className="mb-4">
-          <AvisoAuto tipo="sucesso">{fichaSalva === "salva" ? "Ficha salva. Obrigado por manter seus dados em dia!" : "Senha alterada com sucesso."}</AvisoAuto>
-        </div>
+  const cartaoMensalidades = (
+    <Link
+      href="/mensalidades"
+      className={cx(
+        "group flex items-center gap-3 rounded-lg border px-4 py-3 transition",
+        totalAberto > 0
+          ? "border-laranja-200 bg-laranja-50 hover:border-laranja-300 dark:border-laranja-900/70 dark:bg-laranja-950/30"
+          : "border-emerald-200 bg-emerald-50 hover:border-emerald-300 dark:border-emerald-900/60 dark:bg-emerald-950/30",
       )}
-
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,36rem)_minmax(0,20rem)] lg:justify-center xl:gap-8">
-        {/* Lateral (no celular, fica acima do feed): situação e pendências */}
-        <aside className="space-y-3 lg:sticky lg:top-8 lg:order-2">
-          <Link
-            href="/mensalidades"
-            className={cx(
-              "group flex items-center gap-3 rounded-[14px] border px-4 py-3.5 transition",
-              totalAberto > 0
-                ? "border-laranja-200 bg-laranja-50 hover:border-laranja-300 dark:border-laranja-900/70 dark:bg-laranja-950/30"
-                : "border-emerald-200 bg-emerald-50 hover:border-emerald-300 dark:border-emerald-900/60 dark:bg-emerald-950/30",
-            )}
-          >
-            <span className="min-w-0 flex-1">
-              <span className="block text-xs font-medium text-suave">Mensalidades</span>
-              {totalAberto > 0 ? (
-                <>
-                  <span className="block text-xl font-extrabold tracking-tight tabular-nums">{moeda(totalAberto)} em aberto</span>
-                  <span className={cx("block text-sm", prazoUrgente?.vencida ? "text-red-700 dark:text-red-400" : "text-suave")}>
-                    {aPagar.length} {aPagar.length === 1 ? "cobrança" : "cobranças"}
-                    {prazoUrgente && ` · ${prazoUrgente.texto.charAt(0).toLowerCase() + prazoUrgente.texto.slice(1)}`}
-                  </span>
-                </>
-              ) : (
-                <>
-                  <span className="flex items-center gap-1.5 text-xl font-extrabold tracking-tight text-emerald-800 dark:text-emerald-300">
-                    <PartyPopper className="size-5" aria-hidden /> Em dia
-                  </span>
-                  <span className="block text-sm text-suave">Nada a pagar agora.</span>
-                </>
-              )}
+    >
+      <span className="min-w-0 flex-1">
+        <span className="block text-xs font-medium text-suave">Mensalidades</span>
+        {totalAberto > 0 ? (
+          <>
+            <span className="block text-lg font-extrabold tracking-tight tabular-nums">{moeda(totalAberto)} em aberto</span>
+            <span className={cx("block text-[13px]", prazoUrgente?.vencida ? "text-red-700 dark:text-red-400" : "text-suave")}>
+              {aPagar.length} {aPagar.length === 1 ? "cobrança" : "cobranças"}
+              {prazoUrgente && ` · ${prazoUrgente.texto.charAt(0).toLowerCase() + prazoUrgente.texto.slice(1)}`}
             </span>
-            <ChevronRight className="size-5 shrink-0 text-suave transition group-hover:translate-x-0.5" aria-hidden />
-          </Link>
+          </>
+        ) : (
+          <span className="flex items-center gap-1.5 text-lg font-extrabold tracking-tight text-emerald-800 dark:text-emerald-300">
+            <PartyPopper className="size-5" aria-hidden /> Em dia
+          </span>
+        )}
+      </span>
+      <ChevronRight className="size-5 shrink-0 text-suave transition group-hover:translate-x-0.5" aria-hidden />
+    </Link>
+  );
 
-          {fichaPendenteAgora && (
-            <Link
-              href="/ficha"
-              className="group flex items-center gap-3 rounded-[14px] border border-azul-200 bg-azul-50 px-4 py-3.5 transition hover:border-azul-300 hover:bg-azul-100/60 dark:border-azul-700/60 dark:bg-azul-900/30 dark:hover:border-azul-600 dark:hover:bg-azul-900/45"
-            >
-              <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-azul-600 text-white">
-                <ClipboardList className="size-[18px]" aria-hidden />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-[15px] font-semibold">{ficha ? "Revise sua ficha cadastral" : "Preencha sua ficha cadastral"}</span>
-                <span className="block text-sm text-suave">{ficha ? "A diretoria pediu para conferir seus dados." : "Leva menos de um minuto."}</span>
-              </span>
-              <ChevronRight className="size-5 shrink-0 text-azul-600 dark:text-azul-300" aria-hidden />
-            </Link>
-          )}
+  const cartaoFicha = fichaPendenteAgora && (
+    <Link
+      href="/ficha"
+      className="group flex items-center gap-3 rounded-lg border border-azul-200 bg-azul-50 px-4 py-3 transition hover:border-azul-300 hover:bg-azul-100/60 dark:border-azul-700/60 dark:bg-azul-900/30 dark:hover:border-azul-600 dark:hover:bg-azul-900/45"
+    >
+      <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-azul-600 text-white">
+        <ClipboardList className="size-[18px]" aria-hidden />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-semibold">{ficha ? "Revise sua ficha cadastral" : "Preencha sua ficha cadastral"}</span>
+        <span className="block text-[13px] text-suave">{ficha ? "A diretoria pediu para conferir seus dados." : "Leva menos de um minuto."}</span>
+      </span>
+      <ChevronRight className="size-5 shrink-0 text-azul-600 dark:text-azul-300" aria-hidden />
+    </Link>
+  );
 
-          <div className="empty:hidden">
-            <InstalarApp />
+  /*
+   * Layout do Instagram: coluna do feed estreita e centralizada (stories no topo, postagens uma embaixo da outra) e,
+   * no computador, a lateral com o perfil, pendências e os próximos eventos no lugar das "sugestões".
+   * No celular as postagens ocupam a largura toda, sem cartão.
+   */
+  return (
+    <div className="mx-auto flex max-w-[60rem] justify-center gap-16 md:pt-2">
+      <div className="w-full max-w-[29.5rem] min-w-0">
+        {(senha === "alterada" || fichaSalva === "salva") && (
+          <div className="mb-4">
+            <AvisoAuto tipo="sucesso">{fichaSalva === "salva" ? "Ficha salva. Obrigado por manter seus dados em dia!" : "Senha alterada com sucesso."}</AvisoAuto>
           </div>
-        </aside>
+        )}
 
-        {/* Feed */}
-        <section aria-label="Feed da UMP" className="space-y-5 lg:order-1">
-          {admin && <NovoComunicado nome={perfil.nome} />}
+        <Stories itens={stories} admin={admin} nome={perfil.nome} />
 
+        {/* Pendências no celular (no computador ficam na lateral). */}
+        <div className="mt-3 space-y-2.5 lg:hidden">
+          {cartaoMensalidades}
+          {cartaoFicha}
+        </div>
+
+        <section aria-label="Feed da UMP" className="mt-3 sm:mt-5 sm:space-y-5">
           {feed.length === 0 ? (
-            <div className="rounded-[14px] border border-borda bg-superficie p-6">
+            <div className="rounded-lg border border-borda bg-superficie p-6">
               <Vazio titulo="Nada por aqui ainda">
                 Os eventos do calendário e os comunicados da diretoria aparecem aqui.
                 {admin && (
@@ -243,7 +257,70 @@ export default async function PaginaInicio({ searchParams }: PageProps<"/">) {
             feed.map((p) => <Postagem key={`${p.tipo}-${p.id}`} p={p} admin={admin} />)
           )}
         </section>
+
+        <div className="mt-4 empty:hidden lg:hidden">
+          <InstalarApp />
+        </div>
       </div>
+
+      {/* Lateral (computador) */}
+      <aside className="sticky top-8 hidden w-80 shrink-0 self-start lg:block">
+        <div className="flex items-center gap-3">
+          <span className="grid size-11 shrink-0 place-items-center rounded-full bg-azul-600 text-sm font-bold text-white dark:bg-azul-500">{iniciais}</span>
+          <span className="min-w-0 flex-1 leading-tight">
+            <span className="block truncate text-sm font-semibold">{perfil.nome}</span>
+            <span className="block text-sm text-suave">{admin ? "Diretoria" : "Membro"} · UMP Jóquei</span>
+          </span>
+          <Link href="/perfil" className="text-xs font-semibold text-azul-600 hover:text-azul-800 dark:text-azul-300">
+            Perfil
+          </Link>
+        </div>
+
+        <div className="mt-5 space-y-2.5">
+          {cartaoMensalidades}
+          {cartaoFicha}
+        </div>
+
+        {proximos.length > 0 && (
+          <div className="mt-6">
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="text-sm font-semibold text-suave">Próximos eventos</h2>
+              <Link href="/calendario" className="text-xs font-semibold hover:text-suave">
+                Ver tudo
+              </Link>
+            </div>
+            <ul className="space-y-3">
+              {stories.slice(0, 5).map((s) => (
+                <li key={s.id}>
+                  <a href={`#p-evento-${s.id}`} className="flex items-center gap-3">
+                    {s.imagem ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={s.imagem} alt="" className="size-11 shrink-0 rounded-full object-cover" />
+                    ) : (
+                      <span className="painel-marca grid size-11 shrink-0 place-items-center rounded-full text-center leading-none">
+                        <span>
+                          <span className="block text-sm font-black">{s.dia}</span>
+                          <span className="block text-[9px] font-semibold text-[#c9ccff] uppercase">{s.mes}</span>
+                        </span>
+                      </span>
+                    )}
+                    <span className="min-w-0 flex-1 leading-tight">
+                      <span className="block truncate text-sm font-semibold">{s.rotulo}</span>
+                      <span className="block text-xs text-suave">{s.hoje ? "Hoje" : `${s.dia} de ${s.mes}`}</span>
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        <div className="mt-6 empty:hidden">
+          <InstalarApp />
+        </div>
+
+        <p className="mt-8 text-[11px] tracking-wide text-suave/80 uppercase">© {new Date(agora).getFullYear()} UMP Jóquei · União de Mocidade Presbiteriana</p>
+      </aside>
     </div>
   );
 }
