@@ -92,7 +92,15 @@ export default async function PaginaFichas({ searchParams }: PageProps<"/admin/f
         />
       </div>
 
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+      <Bloco titulo="Perfil dos membros" detalhe={`${preenchidas.length} ${preenchidas.length === 1 ? "ficha" : "fichas"}`} className="mb-5">
+        {preenchidas.length === 0 ? (
+          <Vazio titulo="Nenhuma ficha ainda">O gráfico aparece quando os membros começarem a responder.</Vazio>
+        ) : (
+          <GraficoResumo preenchidas={preenchidas} />
+        )}
+      </Bloco>
+
+      <div>
         <Bloco
           titulo="Membros"
           detalhe={visiveis.length}
@@ -154,13 +162,6 @@ export default async function PaginaFichas({ searchParams }: PageProps<"/admin/f
           )}
         </Bloco>
 
-        <Bloco titulo="Resumo das respostas" detalhe={`${preenchidas.length} ${preenchidas.length === 1 ? "ficha" : "fichas"}`}>
-          {preenchidas.length === 0 ? (
-            <Vazio titulo="Nenhuma ficha ainda">O resumo aparece quando os membros começarem a responder.</Vazio>
-          ) : (
-            <GraficoResumo preenchidas={preenchidas} />
-          )}
-        </Bloco>
       </div>
     </div>
   );
