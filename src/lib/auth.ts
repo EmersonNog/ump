@@ -19,9 +19,11 @@ export const obterSessao = cache(async () => {
   return { supabase, perfil: perfil satisfies Perfil };
 });
 
+/** Sessão de membro ativo. Conta aguardando aprovação (ou desativada) vai para a tela de espera. */
 export async function exigirSessao() {
   const sessao = await obterSessao();
   if (!sessao) redirect("/entrar");
+  if (!sessao.perfil.ativo) redirect("/aguardando");
   return sessao;
 }
 

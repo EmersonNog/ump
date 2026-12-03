@@ -243,6 +243,9 @@ isOneToOne: false
           Functions: {
             "is_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"membro_ativo":
+{ Args: Record<PropertyKey, never>; Returns: boolean
                            }
           }
           Enums: {

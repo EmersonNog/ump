@@ -188,11 +188,22 @@ export function FormRecuperar() {
   );
 }
 
-export function FormNovaSenha() {
+export function FormNovaSenha({ pedirAtual }: { pedirAtual: boolean }) {
   const [estado, acao] = useActionState(definirSenha, inicial);
   return (
     <form action={acao} className="space-y-4">
       {estado.erro && <Aviso>{estado.erro}</Aviso>}
+      {pedirAtual && (
+        <CampoLogin
+          icone={Lock}
+          rotulo="Senha atual"
+          name="senha_atual"
+          type="password"
+          autoComplete="current-password"
+          placeholder="Sua senha de hoje"
+          required
+        />
+      )}
       <CampoLogin
         icone={Lock}
         rotulo="Nova senha"

@@ -59,7 +59,7 @@ export async function salvarEventoAgenda(_: Resultado, form: FormData): Promise<
 
   if (!id && avisar) {
     const quando = [formatarData(data).slice(0, 5), hora, local].filter(Boolean).join(" · ");
-    await notificar(
+    notificar(
       { papel: "todos" },
       {
         title: `Nova programação: ${titulo}`,

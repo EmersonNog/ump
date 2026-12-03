@@ -14,12 +14,13 @@ Tudo cabe nos planos gratuitos: Supabase Free, Vercel Hobby e Web Push sem nenhu
 | Total em aberto, chave Pix com botão "Copiar" | Conferir comprovante (imagem/PDF), marcar **Pago**, **Não pago** (com motivo) ou voltar para análise |
 | Informar pagamento: foto/print/PDF (fotos são comprimidas no aparelho) | Criar eventos e gerar as 12 mensalidades do ano |
 | Histórico com status e motivo de recusa; reenviar quando "não pago" | Situação de cada membro por cobrança (quem falta pagar) |
-| Pix copia e cola e QR Code com o valor de cada cobrança já preenchido | Promover admins, desativar membros |
+| Pix copia e cola e QR Code com o valor de cada cobrança já preenchido | Aprovar novos cadastros, promover admins, desativar membros |
 | Calendário da UMP: vê a programação de cada dia e confirma se vai ou não | Cadastrar, editar e excluir eventos no calendário e ver quem confirmou |
 
-- **O primeiro usuário cadastrado vira administrador automaticamente.**
+- **O primeiro usuário cadastrado vira administrador automaticamente.** Os demais cadastros ficam **aguardando aprovação**: a pessoa não vê nada até um admin clicar em **Ativar** em *Membros → Inativos* (os admins recebem notificação de cada novo cadastro). **Desativar** bloqueia o acesso de novo.
 - As mensalidades contam a partir do mês em que o membro se cadastrou.
-- A segurança fica no banco (RLS): o membro só vê os próprios pagamentos e comprovantes e não consegue alterar status, cobranças nem o próprio papel.
+- A segurança fica no banco (RLS): o membro só vê os próprios pagamentos, comprovantes e ficha; não altera status, cobranças, o próprio papel/situação nem as datas que o sistema usa. Conta inativa não lê nenhuma tabela.
+- Trocar a senha logado exige a senha atual (pelo link de "Esqueci minha senha" não precisa). Sair desliga as notificações daquele aparelho.
 - O Pix da UMP é fixo, definido em `src/lib/pix.ts` (`PIX_UMP`). Para trocar de conta, substitua o código copia e cola ali e publique. Se o código estiver inválido, o build falha em vez de publicar um Pix errado.
 
 ## Rodar localmente
@@ -66,6 +67,7 @@ Quem recebe notificação:
 | Evento | Quem recebe |
 | --- | --- |
 | Membro envia comprovante | Admins |
+| Novo cadastro aguardando aprovação | Admins |
 | Admin marca pago / não pago | O membro |
 | Nova cobrança criada (opcional) | Todos os membros ativos |
 | Nova programação no calendário (opcional) | Todos os membros ativos |

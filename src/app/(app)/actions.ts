@@ -52,7 +52,7 @@ export async function registrarPagamento(dados: NovoPagamento): Promise<Resultad
     };
   }
 
-  await notificar(
+  notificar(
     { papel: "admin" },
     {
       title: "Novo comprovante",
@@ -104,14 +104,23 @@ export async function atualizarPerfil(_: Resultado, form: FormData): Promise<Res
 
 type InscricaoPush = { endpoint: string; keys: { p256dh: string; auth: string } };
 
+/** Serviços de push dos navegadores (Chrome/Edge/Firefox/Safari). Mesma lista da restrição no banco. */
+const SERVICO_PUSH = /^https:\/\/(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|web\.push\.apple\.com|[a-z0-9.-]+\.notify\.windows\.com)\//;
+
 export async function salvarInscricaoPush(inscricao: InscricaoPush): Promise<Resultado> {
   const { supabase, perfil } = await exigirSessao();
-  if (!inscricao.endpoint.startsWith("https://") || !inscricao.keys?.p256dh || !inscricao.keys?.auth) {
+  if (!SERVICO_PUSH.test(inscricao.endpoint ?? "") || !inscricao.keys?.p256dh || !inscricao.keys?.auth) {
     return { erro: "Inscrição inválida." };
   }
 
   // O mesmo aparelho pode ter sido usado por outra conta antes (RLS só enxerga as próprias).
-  await createServiceClient().from("push_subscriptions").delete().eq("endpoint", inscricao.endpoint);
+  // Só remove se as chaves baterem: quem tem as chaves é o próprio aparelho, não alguém que só conhece a URL.
+  await createServiceClient()
+    .from("push_subscriptions")
+    .delete()
+    .eq("endpoint", inscricao.endpoint)
+    .eq("p256dh", inscricao.keys.p256dh)
+    .eq("auth", inscricao.keys.auth);
   const { error } = await supabase.from("push_subscriptions").insert({
     user_id: perfil.id,
     endpoint: inscricao.endpoint,
@@ -120,7 +129,7 @@ export async function salvarInscricaoPush(inscricao: InscricaoPush): Promise<Res
   });
   if (error) return { erro: "Não foi possível ativar as notificações." };
 
-  await notificar(
+  notificar(
     { usuarios: [perfil.id] },
     { title: "Notificações ativadas 🔔", body: "Você será avisado sobre seus pagamentos.", url: "/perfil", tag: "teste" },
   );

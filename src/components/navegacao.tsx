@@ -21,6 +21,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { sair } from "@/app/(auth)/actions";
 import { CHAVE_MENU } from "@/lib/tema";
+import { CampoAparelho } from "./campo-aparelho";
 import { LogoUmp } from "./logo-ump";
 import { ItemTema } from "./tema";
 import { cx } from "./ui";
@@ -234,6 +235,7 @@ export function MenuLateral({
           <span className="sr-only">Recolher menu</span>
         </button>
         <form action={sair}>
+          <CampoAparelho />
           <button
             type="submit"
             className={cx(iconeRodape, "text-red-700 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950/40")}

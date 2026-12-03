@@ -15,7 +15,7 @@ export async function pedirAtualizacaoFichas(): Promise<Resultado> {
   const { error } = await supabase.from("campanhas_ficha").insert({});
   if (error) return { erro: "Não foi possível abrir a campanha." };
 
-  await notificar(
+  notificar(
     { papel: "todos" },
     {
       title: "Atualize sua ficha cadastral",

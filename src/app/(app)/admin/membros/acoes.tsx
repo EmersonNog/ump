@@ -58,11 +58,13 @@ export function AcoesMembro({
             onClick={() =>
               aplicar(
                 { ativo: !ativo },
-                ativo ? "Desativar este membro? Ele deixa de aparecer nas listas de cobrança." : "Reativar este membro?",
+                ativo
+                  ? "Desativar este membro? Ele perde o acesso ao app e sai das listas de cobrança."
+                  : "Ativar este membro? Ele passa a acessar o app e entra nas listas de cobrança.",
               )
             }
           >
-            {ativo ? "Desativar" : "Reativar"}
+            {ativo ? "Desativar" : "Ativar"}
           </button>
         )}
       </div>

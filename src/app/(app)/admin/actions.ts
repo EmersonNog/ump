@@ -39,7 +39,7 @@ export async function revisarPagamento(
 
   if (status !== "em_analise" && pagamento.cobranca) {
     const titulo = tituloCobranca(pagamento.cobranca);
-    await notificar(
+    notificar(
       { usuarios: [pagamento.membro_id] },
       status === "pago"
         ? { title: "Pagamento confirmado ✅", body: `${titulo} · ${moeda(pagamento.valor)}`, url: "/historico", tag: `pg-${id}` }
@@ -81,7 +81,7 @@ export async function criarEvento(_: Resultado, form: FormData): Promise<Resulta
   if (error) return { erro: "Não foi possível criar o evento." };
 
   if (avisar) {
-    await notificar({ papel: "todos" }, { title: "Nova cobrança: " + titulo, body: `Valor: ${moeda(valor)}`, url: "/", tag: "nova-cobranca" });
+    notificar({ papel: "todos" }, { title: "Nova cobrança: " + titulo, body: `Valor: ${moeda(valor)}`, url: "/", tag: "nova-cobranca" });
   }
 
   revalidatePath("/", "layout");
@@ -124,7 +124,7 @@ export async function gerarMensalidades(_: Resultado, form: FormData): Promise<R
   if (error) return { erro: "Não foi possível gerar as mensalidades." };
 
   if (avisar) {
-    await notificar(
+    notificar(
       { papel: "todos" },
       { title: `Mensalidades de ${ano}`, body: `Já disponíveis no app · ${moeda(valor)}/mês`, url: "/", tag: "nova-cobranca" },
     );
@@ -161,9 +161,18 @@ export async function atualizarMembro(
   mudanca: { papel?: "membro" | "admin"; ativo?: boolean },
 ): Promise<Resultado> {
   const { supabase } = await exigirAdmin();
-  const { error } = await supabase.from("profiles").update(mudanca).eq("id", id);
+  // Só os campos permitidos, com o tipo certo (a ação é um endpoint público; não confiar no objeto recebido).
+  const campos: { papel?: "membro" | "admin"; ativo?: boolean } = {};
+  if (mudanca.papel === "membro" || mudanca.papel === "admin") campos.papel = mudanca.papel;
+  if (typeof mudanca.ativo === "boolean") campos.ativo = mudanca.ativo;
+  if (!Object.keys(campos).length) return { erro: "Nada para atualizar." };
+  const { error } = await supabase.from("profiles").update(campos).eq("id", id);
   if (error) {
-    return { erro: error.message.includes("pelo menos um administrador") ? "O sistema precisa de pelo menos um administrador." : "Não foi possível atualizar o membro." };
+    return {
+      erro: error.message.includes("pelo menos um administrador")
+        ? "O sistema precisa de pelo menos um administrador ativo."
+        : "Não foi possível atualizar o membro.",
+    };
   }
   revalidatePath("/admin/membros");
   return { sucesso: "Membro atualizado." };

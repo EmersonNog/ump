@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { ClipboardList, LogOut, SunMoon } from "lucide-react";
 import { sair } from "@/app/(auth)/actions";
+import { CampoAparelho } from "@/components/campo-aparelho";
 import { InstalarApp } from "@/components/instalar-app";
 import { Notificacoes } from "@/components/notificacoes";
 import { EscolhaTema } from "@/components/tema";
@@ -91,6 +92,7 @@ export default async function PaginaPerfil() {
           </Bloco>
 
           <form action={sair}>
+            <CampoAparelho />
             <button
               type="submit"
               className="flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-borda bg-superficie px-4 text-[15px] font-semibold text-red-700 transition hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40"

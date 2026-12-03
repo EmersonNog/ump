@@ -1,4 +1,5 @@
 import "server-only";
+import { after } from "next/server";
 import { sendNotification, setVapidDetails, WebPushError } from "web-push";
 import { createServiceClient } from "@/lib/supabase/server";
 
@@ -20,25 +21,22 @@ if (pushConfigurado) {
 type Destino = { usuarios: string[] } | { papel: "admin" | "todos" };
 
 /**
- * Envia Web Push (gratuito) para os dispositivos inscritos.
- * Falhas nunca interrompem a ação que originou a notificação.
+ * Envia Web Push (gratuito) para os dispositivos inscritos de quem está ativo.
+ * Roda depois da resposta (`after`), com tempo limite por envio: a ação que originou nunca espera nem falha por isso.
  */
-export async function notificar(destino: Destino, notificacao: Notificacao) {
+export function notificar(destino: Destino, notificacao: Notificacao) {
   if (!pushConfigurado) return;
+  after(() => enviar(destino, notificacao));
+}
 
+async function enviar(destino: Destino, notificacao: Notificacao) {
   try {
     const db = createServiceClient();
-    let usuarios: string[] | null = null;
-
-    if ("usuarios" in destino) {
-      usuarios = destino.usuarios;
-    } else if (destino.papel === "admin") {
-      const { data } = await db.from("profiles").select("id").eq("papel", "admin");
-      usuarios = (data ?? []).map((p) => p.id);
-    } else {
-      const { data } = await db.from("profiles").select("id").eq("ativo", true);
-      usuarios = (data ?? []).map((p) => p.id);
-    }
+    let perfis = db.from("profiles").select("id").eq("ativo", true);
+    if ("usuarios" in destino) perfis = perfis.in("id", destino.usuarios);
+    else if (destino.papel === "admin") perfis = perfis.eq("papel", "admin");
+    const { data } = await perfis;
+    const usuarios = (data ?? []).map((p) => p.id);
     if (usuarios.length === 0) return;
 
     const { data: inscricoes } = await db
@@ -56,7 +54,7 @@ export async function notificar(destino: Destino, notificacao: Notificacao) {
           await sendNotification(
             { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
             payload,
-            { TTL: 60 * 60 * 24 },
+            { TTL: 60 * 60 * 24, timeout: 5000 },
           );
         } catch (erro) {
           const status = erro instanceof WebPushError ? erro.statusCode : undefined;
