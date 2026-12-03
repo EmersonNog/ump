@@ -189,14 +189,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "ativo": boolean,"created_at": string,"email": string,"id": string,"nome": string,"papel": Database["public"]['Enums']["papel"],"telefone": string | null
+                    "aprovado_em": string | null,"ativo": boolean,"created_at": string,"email": string,"id": string,"nome": string,"papel": Database["public"]['Enums']["papel"],"telefone": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "ativo"?: boolean,"created_at"?: string,"email": string,"id": string,"nome": string,"papel"?: Database["public"]['Enums']["papel"],"telefone"?: string | null
+                    "aprovado_em"?: string | null,"ativo"?: boolean,"created_at"?: string,"email": string,"id": string,"nome": string,"papel"?: Database["public"]['Enums']["papel"],"telefone"?: string | null
                   }
                   Update: {
-                    "ativo"?: boolean,"created_at"?: string,"email"?: string,"id"?: string,"nome"?: string,"papel"?: Database["public"]['Enums']["papel"],"telefone"?: string | null
+                    "aprovado_em"?: string | null,"ativo"?: boolean,"created_at"?: string,"email"?: string,"id"?: string,"nome"?: string,"papel"?: Database["public"]['Enums']["papel"],"telefone"?: string | null
                   }
                   Relationships: [
                     

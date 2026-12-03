@@ -74,7 +74,7 @@ export async function cadastrar(_: EstadoForm, form: FormData): Promise<EstadoFo
   // Conta nova nasce aguardando aprovação; a diretoria é avisada para ativar em Membros.
   notificar(
     { papel: "admin" },
-    { title: "Novo cadastro aguardando aprovação", body: `${nome} · ${email}`, url: "/admin/membros?filtro=inativos", tag: "novo-cadastro" },
+    { title: "Novo cadastro aguardando aprovação", body: `${nome} · ${email}`, url: "/admin/aprovacoes", tag: "novo-cadastro" },
   );
   if (data.session) redirect("/aguardando");
   return { sucesso: "Conta criada! Enviamos um link de confirmação para o seu e-mail." };

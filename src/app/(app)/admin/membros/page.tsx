@@ -42,7 +42,8 @@ export default async function PaginaMembros({ searchParams }: PageProps<"/admin/
   const { supabase, perfil } = await exigirAdmin();
 
   const [{ data: membros }, { data: pagamentos }, { data: cobrancas }] = await Promise.all([
-    supabase.from("profiles").select("*").order("nome"),
+    // Cadastros ainda não aprovados ficam em Aprovações, não aqui.
+    supabase.from("profiles").select("*").not("aprovado_em", "is", null).order("nome"),
     supabase.from("pagamentos").select("*"),
     supabase.from("cobrancas").select("*").eq("ativa", true),
   ]);

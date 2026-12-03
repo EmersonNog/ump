@@ -1,0 +1,32 @@
+"use client";
+
+import { Check, Loader2, X } from "lucide-react";
+import { useState, useTransition } from "react";
+import { Aviso, Botao } from "@/components/ui";
+import { aprovarCadastro, recusarCadastro, type Resultado } from "../actions";
+
+/** Aprovar (libera o acesso) ou recusar (apaga a conta, com confirmação). */
+export function AcoesAprovacao({ id, nome }: { id: string; nome: string }) {
+  const [pendente, iniciar] = useTransition();
+  const [acao, setAcao] = useState<"aprovar" | "recusar" | null>(null);
+  const [resultado, setResultado] = useState<Resultado>({});
+
+  const executar = (tipo: "aprovar" | "recusar") => {
+    if (tipo === "recusar" && !confirm(`Recusar o cadastro de ${nome}? A conta será apagada.`)) return;
+    setAcao(tipo);
+    iniciar(async () => setResultado(await (tipo === "aprovar" ? aprovarCadastro(id) : recusarCadastro(id))));
+  };
+
+  if (resultado.erro) return <Aviso>{resultado.erro}</Aviso>;
+
+  return (
+    <div className="flex gap-2 max-sm:w-full">
+      <Botao variante="secundario" className="h-10 px-3.5 text-red-700 max-sm:flex-1 dark:text-red-400" disabled={pendente} onClick={() => executar("recusar")}>
+        {pendente && acao === "recusar" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <X className="size-4" aria-hidden />} Recusar
+      </Botao>
+      <Botao className="h-10 px-3.5 max-sm:flex-1" disabled={pendente} onClick={() => executar("aprovar")}>
+        {pendente && acao === "aprovar" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Check className="size-4" aria-hidden />} Aprovar
+      </Botao>
+    </div>
+  );
+}

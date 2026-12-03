@@ -6,8 +6,36 @@ import { exigirAdmin } from "@/lib/auth";
 import { tituloCobranca } from "@/lib/cobrancas";
 import { lerValor, moeda } from "@/lib/format";
 import { notificar } from "@/lib/push";
+import { createServiceClient } from "@/lib/supabase/server";
 
 export type Resultado = { erro?: string; sucesso?: string };
+
+/** Cadastro ainda nunca aprovado? (só esses entram na fila de aprovação e podem ser recusados) */
+async function cadastroPendente(supabase: Awaited<ReturnType<typeof exigirAdmin>>["supabase"], id: string) {
+  const { data } = await supabase.from("profiles").select("id, nome, ativo, aprovado_em").eq("id", id).maybeSingle();
+  return data && !data.ativo && !data.aprovado_em ? data : null;
+}
+
+export async function aprovarCadastro(id: string): Promise<Resultado> {
+  const { supabase } = await exigirAdmin();
+  const pendente = await cadastroPendente(supabase, id);
+  if (!pendente) return { erro: "Este cadastro não está mais aguardando aprovação." };
+  const { error } = await supabase.from("profiles").update({ ativo: true }).eq("id", id);
+  if (error) return { erro: "Não foi possível aprovar." };
+  revalidatePath("/", "layout");
+  return { sucesso: `${pendente.nome.split(" ")[0]} já pode acessar o app.` };
+}
+
+/** Recusar apaga a conta (a pessoa pode se cadastrar de novo, se for o caso). */
+export async function recusarCadastro(id: string): Promise<Resultado> {
+  const { supabase } = await exigirAdmin();
+  const pendente = await cadastroPendente(supabase, id);
+  if (!pendente) return { erro: "Este cadastro não está mais aguardando aprovação." };
+  const { error } = await createServiceClient().auth.admin.deleteUser(id);
+  if (error) return { erro: "Não foi possível recusar." };
+  revalidatePath("/", "layout");
+  return { sucesso: "Cadastro recusado e removido." };
+}
 
 type Status = "em_analise" | "pago" | "nao_pago";
 

@@ -10,17 +10,19 @@ export default async function LayoutApp({ children }: { children: ReactNode }) {
   const admin = perfil.papel === "admin";
 
   let pendentes = 0;
+  let aprovacoes = 0;
   if (admin) {
-    const { count } = await supabase
-      .from("pagamentos")
-      .select("id", { count: "exact", head: true })
-      .eq("status", "em_analise");
-    pendentes = count ?? 0;
+    const [comprovantes, cadastros] = await Promise.all([
+      supabase.from("pagamentos").select("id", { count: "exact", head: true }).eq("status", "em_analise"),
+      supabase.from("profiles").select("id", { count: "exact", head: true }).eq("ativo", false).is("aprovado_em", null),
+    ]);
+    pendentes = comprovantes.count ?? 0;
+    aprovacoes = cadastros.count ?? 0;
   }
 
   return (
     <div className="flex min-h-dvh">
-      <MenuLateral admin={admin} pendentes={pendentes} nome={perfil.nome} detalhe={admin ? "Diretoria" : "Membro"} />
+      <MenuLateral admin={admin} pendentes={pendentes} aprovacoes={aprovacoes} nome={perfil.nome} detalhe={admin ? "Diretoria" : "Membro"} />
 
       <div className="min-w-0 flex-1">
         {/* Celular: cabeçalho compacto; no computador o menu lateral faz esse papel. */}
@@ -36,7 +38,7 @@ export default async function LayoutApp({ children }: { children: ReactNode }) {
         <main className="mx-auto w-full max-w-6xl px-4 pt-6 pb-28 md:px-9 md:pt-8 md:pb-12 md:[@media(max-height:760px)]:pt-5 md:[@media(max-height:760px)]:pb-8">{children}</main>
       </div>
 
-      <BarraInferior admin={admin} pendentes={pendentes} />
+      <BarraInferior admin={admin} pendentes={pendentes + aprovacoes} />
     </div>
   );
 }

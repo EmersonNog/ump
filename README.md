@@ -17,7 +17,7 @@ Tudo cabe nos planos gratuitos: Supabase Free, Vercel Hobby e Web Push sem nenhu
 | Pix copia e cola e QR Code com o valor de cada cobrança já preenchido | Aprovar novos cadastros, promover admins, desativar membros |
 | Calendário da UMP: vê a programação de cada dia e confirma se vai ou não | Cadastrar, editar e excluir eventos no calendário e ver quem confirmou |
 
-- **O primeiro usuário cadastrado vira administrador automaticamente.** Os demais cadastros ficam **aguardando aprovação**: a pessoa não vê nada até um admin clicar em **Ativar** em *Membros → Inativos* (os admins recebem notificação de cada novo cadastro). **Desativar** bloqueia o acesso de novo.
+- **O primeiro usuário cadastrado vira administrador automaticamente.** Os demais cadastros ficam **aguardando aprovação**: a pessoa não vê nada até um admin **Aprovar** em *Diretoria → Aprovações* (com contador no menu; os admins recebem notificação de cada novo cadastro). **Recusar** apaga a conta. Em *Membros*, **Desativar** bloqueia o acesso de quem já era membro.
 - As mensalidades contam a partir do mês em que o membro se cadastrou.
 - A segurança fica no banco (RLS): o membro só vê os próprios pagamentos, comprovantes e ficha; não altera status, cobranças, o próprio papel/situação nem as datas que o sistema usa. Conta inativa não lê nenhuma tabela.
 - Trocar a senha logado exige a senha atual (pelo link de "Esqueci minha senha" não precisa). Sair desliga as notificações daquele aparelho.

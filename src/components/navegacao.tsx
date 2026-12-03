@@ -15,6 +15,7 @@ import {
   ReceiptText,
   Search,
   ShieldCheck,
+  UserCheck,
   UserRound,
   Users,
 } from "lucide-react";
@@ -40,7 +41,7 @@ export const TOM_MENU = {
 } as const;
 
 /** Telas do app; `busca` acrescenta sinônimos para o "Buscar tela". */
-function telas(admin: boolean, pendentes: number) {
+function telas(admin: boolean, pendentes: number, aprovacoes: number) {
   const membro: Item[] = [
     { href: "/", rotulo: "Início", Icone: Home, busca: "pagar mensalidade pix" },
     { href: "/calendario", rotulo: "Calendário", Icone: CalendarDays, busca: "agenda eventos presença" },
@@ -51,6 +52,7 @@ function telas(admin: boolean, pendentes: number) {
     ? [
         { href: "/admin", rotulo: "Comprovantes", Icone: FileCheck, contador: pendentes, busca: "conferir pago análise" },
         { href: "/admin/cobrancas", rotulo: "Cobranças", Icone: ReceiptText, busca: "mensalidades eventos nova cobrança" },
+        { href: "/admin/aprovacoes", rotulo: "Aprovações", Icone: UserCheck, contador: aprovacoes, busca: "cadastro novo aprovar recusar liberar acesso" },
         { href: "/admin/membros", rotulo: "Membros", Icone: Users, busca: "sócios lembrar whatsapp" },
         { href: "/admin/fichas", rotulo: "Fichas cadastrais", Icone: ClipboardList, busca: "formulário dados campanha atualização deficiência" },
         { href: "/admin/painel", rotulo: "Painel financeiro", Icone: ChartLine, busca: "livro financeiro lançamentos saldo tesouraria" },
@@ -80,11 +82,13 @@ const iconeRodape = "grid size-9 shrink-0 place-items-center rounded-[10px] text
 export function MenuLateral({
   admin,
   pendentes,
+  aprovacoes,
   nome,
   detalhe,
 }: {
   admin: boolean;
   pendentes: number;
+  aprovacoes: number;
   nome: string;
   detalhe: string;
 }) {
@@ -92,7 +96,7 @@ export function MenuLateral({
   const router = useRouter();
   const [busca, setBusca] = useState("");
   const campo = useRef<HTMLInputElement>(null);
-  const { membro, diretoria } = telas(admin, pendentes);
+  const { membro, diretoria } = telas(admin, pendentes, aprovacoes);
   const iniciais = nome
     .trim()
     .split(/\s+/)
