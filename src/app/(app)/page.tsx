@@ -93,7 +93,8 @@ export default async function PaginaInicio({ searchParams }: PageProps<"/">) {
       .select("id, autor_id, autor_nome, imagem_path, texto, fundo, created_at")
       .gt("expira_em", new Date(agora).toISOString())
       .order("created_at"),
-    supabase.from("story_visualizacoes").select("story_id").eq("membro_id", perfil.id),
+    // Diretoria lê as visualizações de todos (RLS); membro, só as próprias.
+    supabase.from("story_visualizacoes").select("story_id, membro_id").order("visto_em", { ascending: false }),
   ]);
 
   const interacoes = (chave: "evento_id" | "comunicado_id", id: string) => {
@@ -180,7 +181,10 @@ export default async function PaginaInicio({ searchParams }: PageProps<"/">) {
 
   const fichaPendenteAgora = fichaPendente(ficha, campanha?.criada_em ?? null);
   // Stories dos admins nas últimas 24 h, agrupados por autor (um círculo por admin).
-  const vistos = new Set((meusVistos ?? []).map((v) => v.story_id));
+  const vistos = new Set((meusVistos ?? []).filter((v) => v.membro_id === perfil.id).map((v) => v.story_id));
+  const nomesPerfis = admin ? new Map(((await supabase.from("profiles").select("id, nome")).data ?? []).map((x) => [x.id, x.nome])) : null;
+  const vistoPor = (id: string) =>
+    nomesPerfis ? (meusVistos ?? []).filter((v) => v.story_id === id).map((v) => nomesPerfis.get(v.membro_id) ?? "Membro removido") : [];
   const grupos: GrupoStory[] = [];
   for (const st of stories ?? []) {
     let g = grupos.find((x) => x.autorId === st.autor_id);
@@ -195,6 +199,7 @@ export default async function PaginaInicio({ searchParams }: PageProps<"/">) {
       fundo: st.fundo as Fundo,
       publicado: publicadoHa(st.created_at, agora).curto,
       visto: vistos.has(st.id) || st.autor_id === perfil.id,
+      vistoPor: vistoPor(st.id),
     });
   }
   // Autor com story mais recente primeiro.

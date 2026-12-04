@@ -12,7 +12,16 @@ import { createClient } from "@/lib/supabase/client";
 import { anelStory } from "./anel";
 
 export type Fundo = "azul" | "laranja" | "marinho" | "gradiente";
-export type ItemStory = { id: string; imagem: string | null; texto: string | null; fundo: Fundo; publicado: string; visto: boolean };
+export type ItemStory = {
+  id: string;
+  imagem: string | null;
+  texto: string | null;
+  fundo: Fundo;
+  publicado: string;
+  visto: boolean;
+  /** Só para a diretoria: quem viu este story, mais recente primeiro. */
+  vistoPor: string[];
+};
 export type GrupoStory = { autorId: string; nome: string; iniciais: string; meu: boolean; itens: ItemStory[] };
 
 const FUNDOS: Record<Fundo, string> = {
@@ -142,8 +151,8 @@ function Visualizador({
   const [pausado, setPausado] = useState(false);
   /** Id da última foto que terminou de carregar. */
   const [carregado, setCarregado] = useState<string | null>(null);
-  // Diretoria: quem viu cada story (carregado ao exibir, mais recente primeiro) e se a lista está aberta.
-  const [vistoPor, setVistoPor] = useState<Record<string, string[]>>({});
+  // Diretoria: lista de quem viu, por story (vem do servidor; atualizada ao abrir a lista).
+  const [atualizado, setAtualizado] = useState<Record<string, string[]>>({});
   const [listaAberta, setListaAberta] = useState(false);
   const [confirmar, janela] = useConfirmar();
   const grupo = grupos[g];
@@ -177,12 +186,13 @@ function Visualizador({
   // Foto só começa a contar o tempo depois de carregar.
   const carregando = Boolean(story.imagem) && carregado !== story.id;
   const parado = pausado || carregando || listaAberta || Boolean(janela);
-  const lista = vistoPor[story.id];
+  const lista = atualizado[story.id] ?? story.vistoPor;
 
-  useEffect(() => {
-    if (!admin || vistoPor[story.id]) return;
-    void quemViu(story.id).then((r) => setVistoPor((v) => ({ ...v, [story.id]: r.nomes })));
-  }, [admin, story.id, vistoPor]);
+  function abrirLista() {
+    setListaAberta(true);
+    const id = story.id;
+    void quemViu(id).then((r) => !r.erro && setAtualizado((v) => ({ ...v, [id]: r.nomes })));
+  }
 
   // Relógio do story: avança a barra e, ao completar, passa para o próximo (tudo dentro do quadro de animação).
   useEffect(() => {
@@ -278,10 +288,10 @@ function Visualizador({
         </div>
 
         {/* Diretoria: "Visto por N" com os últimos que viram, como no Instagram */}
-        {admin && lista && !listaAberta && (
+        {admin && (
           <button
             type="button"
-            onClick={() => setListaAberta(true)}
+            onClick={abrirLista}
             className="absolute bottom-0 left-0 flex flex-col items-center gap-1 px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+0.9rem)] text-white"
           >
             {lista.length > 0 ? (
@@ -299,7 +309,7 @@ function Visualizador({
           </button>
         )}
 
-        {listaAberta && lista && (
+        {listaAberta && (
           <div className="absolute inset-x-0 bottom-0 max-h-[60%] overflow-y-auto rounded-t-2xl bg-superficie p-4 text-texto">
             <div className="mb-3 flex items-center justify-between">
               <p className="font-semibold">
