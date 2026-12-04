@@ -23,6 +23,14 @@ const FUNDOS: Record<Fundo, string> = {
 };
 const DURACAO = 5000;
 const primeiroNome = (nome: string) => nome.split(" ")[0];
+const iniciaisDe = (nome: string) =>
+  nome
+    .trim()
+    .split(/\s+/)
+    .filter((_, j, a) => j === 0 || j === a.length - 1)
+    .map((p) => p[0] ?? "")
+    .join("")
+    .toUpperCase();
 
 /**
  * Stories como no Instagram: um círculo por admin com story nas últimas 24 h (anel colorido enquanto há story não visto,
@@ -134,7 +142,9 @@ function Visualizador({
   const [pausado, setPausado] = useState(false);
   /** Id da última foto que terminou de carregar. */
   const [carregado, setCarregado] = useState<string | null>(null);
-  const [lista, setLista] = useState<string[] | null>(null);
+  // Diretoria: quem viu cada story (carregado ao exibir, mais recente primeiro) e se a lista está aberta.
+  const [vistoPor, setVistoPor] = useState<Record<string, string[]>>({});
+  const [listaAberta, setListaAberta] = useState(false);
   const [confirmar, janela] = useConfirmar();
   const grupo = grupos[g];
   const story = grupo.itens[i];
@@ -166,7 +176,13 @@ function Visualizador({
 
   // Foto só começa a contar o tempo depois de carregar.
   const carregando = Boolean(story.imagem) && carregado !== story.id;
-  const parado = pausado || carregando || lista !== null || Boolean(janela);
+  const parado = pausado || carregando || listaAberta || Boolean(janela);
+  const lista = vistoPor[story.id];
+
+  useEffect(() => {
+    if (!admin || vistoPor[story.id]) return;
+    void quemViu(story.id).then((r) => setVistoPor((v) => ({ ...v, [story.id]: r.nomes })));
+  }, [admin, story.id, vistoPor]);
 
   // Relógio do story: avança a barra e, ao completar, passa para o próximo (tudo dentro do quadro de animação).
   useEffect(() => {
@@ -207,12 +223,6 @@ function Visualizador({
     aoFechar();
   }
 
-  async function verQuemViu() {
-    setLista([]);
-    const r = await quemViu(story.id);
-    setLista(r.nomes);
-  }
-
   return (
     <div role="dialog" aria-modal="true" aria-label={`Story de ${grupo.nome}`} className="fixed inset-0 z-50 flex items-center justify-center bg-black">
       {janela}
@@ -230,7 +240,7 @@ function Visualizador({
           </div>
         )}
         {story.imagem && story.texto && (
-          <p className="absolute inset-x-0 bottom-20 mx-4 rounded-lg bg-black/55 px-3 py-2 text-center text-[15px] break-words whitespace-pre-line text-white">{story.texto}</p>
+          <p className="absolute inset-x-0 bottom-24 mx-4 rounded-lg bg-black/55 px-3 py-2 text-center text-[15px] break-words whitespace-pre-line text-white">{story.texto}</p>
         )}
 
         {/* Toque à esquerda volta, à direita avança; segurar pausa. */}
@@ -267,23 +277,36 @@ function Visualizador({
           </div>
         </div>
 
-        {/* Diretoria: quem visualizou */}
-        {admin && (
-          <div className="absolute inset-x-0 bottom-0 flex justify-center pb-[calc(env(safe-area-inset-bottom)+1rem)]">
-            <button type="button" onClick={verQuemViu} className="inline-flex items-center gap-1.5 rounded-full bg-black/55 px-4 py-2 text-sm font-semibold text-white hover:bg-black/70">
-              <Eye className="size-4" aria-hidden /> Visualizações
-            </button>
-          </div>
+        {/* Diretoria: "Visto por N" com os últimos que viram, como no Instagram */}
+        {admin && lista && !listaAberta && (
+          <button
+            type="button"
+            onClick={() => setListaAberta(true)}
+            className="absolute bottom-0 left-0 flex flex-col items-center gap-1 px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+0.9rem)] text-white"
+          >
+            {lista.length > 0 ? (
+              <span className="flex -space-x-2.5">
+                {lista.slice(0, 3).map((n, k) => (
+                  <span key={`${n}-${k}`} className="grid size-7 place-items-center rounded-full bg-azul-600 text-[10px] font-bold ring-2 ring-black">
+                    {iniciaisDe(n)}
+                  </span>
+                ))}
+              </span>
+            ) : (
+              <Eye className="size-6" aria-hidden />
+            )}
+            <span className="text-xs font-semibold">{lista.length > 0 ? `Visto por ${lista.length}` : "Nenhuma visualização"}</span>
+          </button>
         )}
 
-        {lista !== null && (
+        {listaAberta && lista && (
           <div className="absolute inset-x-0 bottom-0 max-h-[60%] overflow-y-auto rounded-t-2xl bg-superficie p-4 text-texto">
             <div className="mb-3 flex items-center justify-between">
               <p className="font-semibold">
                 <Eye className="mr-1.5 inline size-4" aria-hidden />
-                {lista.length} {lista.length === 1 ? "visualização" : "visualizações"}
+                Visto por {lista.length}
               </p>
-              <button type="button" onClick={() => setLista(null)} className="grid size-8 place-items-center rounded-full hover:bg-apagado" aria-label="Fechar lista">
+              <button type="button" onClick={() => setListaAberta(false)} className="grid size-8 place-items-center rounded-full hover:bg-apagado" aria-label="Fechar lista">
                 <X className="size-5" aria-hidden />
               </button>
             </div>
@@ -293,14 +316,7 @@ function Visualizador({
               <ul className="space-y-2.5">
                 {lista.map((n, k) => (
                   <li key={`${n}-${k}`} className="flex items-center gap-3 text-sm font-medium">
-                    <span className="grid size-8 place-items-center rounded-full bg-azul-50 text-xs font-bold text-azul-700 dark:bg-azul-950/60 dark:text-azul-200">
-                      {n
-                        .split(/\s+/)
-                        .filter((_, j, a) => j === 0 || j === a.length - 1)
-                        .map((p) => p[0])
-                        .join("")
-                        .toUpperCase()}
-                    </span>
+                    <span className="grid size-9 place-items-center rounded-full bg-azul-600 text-xs font-bold text-white dark:bg-azul-500">{iniciaisDe(n)}</span>
                     {n}
                   </li>
                 ))}
