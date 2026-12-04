@@ -8,43 +8,10 @@ import { exigirSessao } from "@/lib/auth";
 import { itensDoMembro, prazo, type Cobranca, type ItemCobranca } from "@/lib/cobrancas";
 import { fichaPendente } from "@/lib/ficha";
 import { hojeISO, moeda, primeiroDiaDoMes } from "@/lib/format";
-import { Postagem, type DadosPostagem } from "./_feed/postagem";
+import { blocoDoFeed, iniciaisDe, mesCurto, publicadoHa } from "./_feed/dados";
+import { FeedInfinito } from "./_feed/feed-infinito";
 import { NovoComunicado } from "./_feed/novo-comunicado";
 import { Stories, type Fundo, type GrupoStory } from "./_feed/stories";
-
-const FUSO = "America/Sao_Paulo";
-const diaEvento = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
-const mesCurto = new Intl.DateTimeFormat("pt-BR", { month: "short", timeZone: "UTC" });
-const diaMes = new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "short", timeZone: FUSO });
-
-const DIA = 86_400_000;
-/** Até quantos dias atrás o feed mostra eventos e comunicados. */
-const JANELA_DIAS = 120;
-/** Comunicados publicados nos últimos dias ficam no topo, acima dos próximos eventos. */
-const COMUNICADO_NOVO_DIAS = 7;
-
-/** Iniciais do primeiro e do último nome ("Ana Diretora" → "AD"). */
-const iniciaisDe = (nome: string) =>
-  nome
-    .trim()
-    .split(/\s+/)
-    .filter((_, i, a) => i === 0 || i === a.length - 1)
-    .map((n) => n[0] ?? "")
-    .join("")
-    .toUpperCase() || "UJ";
-
-/** Tempo desde a publicação, como no Instagram: curto ("2 h", "3 d", "12 nov") e longo ("há 2 horas"). */
-function publicadoHa(iso: string, agora: number) {
-  const min = Math.max(0, Math.round((agora - Date.parse(iso)) / 60_000));
-  const h = Math.round(min / 60);
-  const d = Math.round(h / 24);
-  const data = diaMes.format(new Date(iso)).replace(".", "");
-  if (min < 1) return { curto: "agora", longo: "agora mesmo" };
-  if (min < 60) return { curto: `${min} min`, longo: `há ${min} ${min === 1 ? "minuto" : "minutos"}` };
-  if (h < 24) return { curto: `${h} h`, longo: `há ${h} ${h === 1 ? "hora" : "horas"}` };
-  if (d < 7) return { curto: `${d} d`, longo: `há ${d} ${d === 1 ? "dia" : "dias"}` };
-  return { curto: data, longo: data };
-}
 
 export default async function PaginaInicio({ searchParams }: PageProps<"/">) {
   const { senha, ficha: fichaSalva } = await searchParams;
@@ -52,42 +19,23 @@ export default async function PaginaInicio({ searchParams }: PageProps<"/">) {
   const admin = perfil.papel === "admin";
   const hoje = hojeISO();
   const agora = new Date().getTime();
-  const desde = new Date(Date.parse(`${hoje}T00:00:00Z`) - JANELA_DIAS * DIA).toISOString().slice(0, 10);
 
   const [
-    { data: eventos },
-    { data: comunicados },
+    primeiroBloco,
+    { data: proximos },
     { data: cobrancas },
     { data: pagamentos },
     { data: ficha },
     { data: campanha },
+    { data: stories },
+    { data: meusVistos },
   ] = await Promise.all([
-    supabase
-      .from("agenda_eventos")
-      .select("id, titulo, data, hora, local, descricao, arte_path, autor_nome, created_at")
-      .gte("data", desde)
-      .order("data"),
-    supabase.from("comunicados").select("id, texto, imagem_path, fixado, editado_em, autor_nome, created_at").or(`created_at.gte.${desde},fixado.eq.true`).order("created_at", { ascending: false }),
+    blocoDoFeed(supabase, perfil.id, hoje, 0),
+    supabase.from("agenda_eventos").select("id, titulo, data, arte_path").gte("data", hoje).order("data").limit(5),
     supabase.from("cobrancas").select("*").eq("ativa", true),
     supabase.from("pagamentos").select("*").eq("membro_id", perfil.id),
     supabase.from("fichas").select("atualizado_em").eq("membro_id", perfil.id).maybeSingle(),
     supabase.from("campanhas_ficha").select("criada_em").order("criada_em", { ascending: false }).limit(1).maybeSingle(),
-  ]);
-
-  const idsEventos = (eventos ?? []).map((e) => e.id);
-  const idsComunicados = (comunicados ?? []).map((c) => c.id);
-  const semIds = ["00000000-0000-0000-0000-000000000000"];
-  const [{ data: curtidas }, { data: comentarios }, { data: presencas }, { data: stories }, { data: meusVistos }] = await Promise.all([
-    supabase
-      .from("curtidas")
-      .select("evento_id, comunicado_id, membro_id")
-      .or(`evento_id.in.(${(idsEventos.length ? idsEventos : semIds).join(",")}),comunicado_id.in.(${(idsComunicados.length ? idsComunicados : semIds).join(",")})`),
-    supabase
-      .from("comentarios")
-      .select("id, evento_id, comunicado_id, membro_id, autor_nome, texto, created_at")
-      .or(`evento_id.in.(${(idsEventos.length ? idsEventos : semIds).join(",")}),comunicado_id.in.(${(idsComunicados.length ? idsComunicados : semIds).join(",")})`)
-      .order("created_at"),
-    supabase.from("agenda_presencas").select("evento_id, membro_id, vai").in("evento_id", idsEventos.length ? idsEventos : semIds),
     supabase
       .from("stories")
       .select("id, autor_id, autor_nome, imagem_path, texto, fundo, created_at")
@@ -96,78 +44,6 @@ export default async function PaginaInicio({ searchParams }: PageProps<"/">) {
     // Diretoria lê as visualizações de todos (RLS); membro, só as próprias.
     supabase.from("story_visualizacoes").select("story_id, membro_id").order("visto_em", { ascending: false }),
   ]);
-
-  const interacoes = (chave: "evento_id" | "comunicado_id", id: string) => {
-    const minhas = (curtidas ?? []).filter((c) => c[chave] === id);
-    return {
-      curtidas: minhas.length,
-      curti: minhas.some((c) => c.membro_id === perfil.id),
-      comentarios: (comentarios ?? [])
-        .filter((c) => c[chave] === id)
-        .map((c) => ({ id: c.id, autor: c.autor_nome, texto: c.texto, meu: c.membro_id === perfil.id })),
-    };
-  };
-
-  const postagemEvento = (e: NonNullable<typeof eventos>[number]): DadosPostagem => {
-    const data = new Date(`${e.data}T00:00:00Z`);
-    const dias = Math.round((data.getTime() - Date.parse(`${hoje}T00:00:00Z`)) / DIA);
-    const passado = dias < 0;
-    const respostas = (presencas ?? []).filter((p) => p.evento_id === e.id);
-    return {
-      tipo: "evento",
-      id: e.id,
-      autor: e.autor_nome || "UMP Jóquei",
-      autorIniciais: e.autor_nome ? iniciaisDe(e.autor_nome) : "UJ",
-      publicadoCurto: publicadoHa(e.created_at, agora).curto,
-      publicadoLongo: publicadoHa(e.created_at, agora).longo,
-      titulo: e.titulo,
-      texto: e.descricao,
-      imagem: e.arte_path ? urlArte(e.arte_path) : null,
-      evento: {
-        data: e.data,
-        dia: String(data.getUTCDate()),
-        mes: mesCurto.format(data).replace(".", ""),
-        quando: diaEvento.format(data),
-        hora: e.hora ? e.hora.slice(0, 5).replace(":", "h") : null,
-        local: e.local,
-        passado,
-        selo: passado ? "Já aconteceu" : dias === 0 ? "Hoje" : dias === 1 ? "Amanhã" : dias < 7 ? `Em ${dias} dias` : diaMes.format(data).replace(".", ""),
-        vao: respostas.filter((p) => p.vai).length,
-        minhaResposta: respostas.find((p) => p.membro_id === perfil.id)?.vai ?? null,
-      },
-      ...interacoes("evento_id", e.id),
-    };
-  };
-
-  const postagemComunicado = (c: NonNullable<typeof comunicados>[number]): DadosPostagem => ({
-    tipo: "comunicado",
-    id: c.id,
-    autor: c.autor_nome || "UMP Jóquei",
-    autorIniciais: c.autor_nome ? iniciaisDe(c.autor_nome) : "UJ",
-    publicadoCurto: publicadoHa(c.created_at, agora).curto,
-    publicadoLongo: publicadoHa(c.created_at, agora).longo,
-    texto: c.texto,
-    imagem: c.imagem_path ? urlArte(c.imagem_path) : null,
-    fixado: c.fixado,
-    editado: Boolean(c.editado_em),
-    ...interacoes("comunicado_id", c.id),
-  });
-
-  // Ordem: fixados → comunicados recentes → próximos eventos (do mais perto ao mais longe) → o que já passou (mais novo primeiro).
-  const limiteNovo = agora - COMUNICADO_NOVO_DIAS * DIA;
-  const fixados = (comunicados ?? []).filter((c) => c.fixado);
-  const soltos = (comunicados ?? []).filter((c) => !c.fixado);
-  const comunicadosNovos = soltos.filter((c) => Date.parse(c.created_at) >= limiteNovo);
-  const proximos = (eventos ?? []).filter((e) => e.data >= hoje);
-  const anteriores = [
-    ...(eventos ?? []).filter((e) => e.data < hoje).map((e) => ({ quando: e.data, p: postagemEvento(e) })),
-    ...soltos
-      .filter((c) => Date.parse(c.created_at) < limiteNovo)
-      .map((c) => ({ quando: c.created_at.slice(0, 10), p: postagemComunicado(c) })),
-  ]
-    .sort((a, b) => b.quando.localeCompare(a.quando))
-    .map((x) => x.p);
-  const feed = [...fixados.map(postagemComunicado), ...comunicadosNovos.map(postagemComunicado), ...proximos.map(postagemEvento), ...anteriores];
 
   // Resumo das mensalidades (a tela completa fica em /mensalidades).
   const mesAtual = primeiroDiaDoMes(hoje);
@@ -208,7 +84,7 @@ export default async function PaginaInicio({ searchParams }: PageProps<"/">) {
   grupos.sort((a, b) => (ultimo.get(b.autorId) ?? "").localeCompare(ultimo.get(a.autorId) ?? ""));
 
   // Próximos eventos da lateral (computador).
-  const agenda = proximos.slice(0, 5).map((e) => {
+  const agenda = (proximos ?? []).map((e) => {
     const data = new Date(`${e.data}T00:00:00Z`);
     return {
       id: e.id,
@@ -299,7 +175,7 @@ export default async function PaginaInicio({ searchParams }: PageProps<"/">) {
         )}
 
         <section aria-label="Feed da UMP" className="mt-3 sm:mt-5 sm:space-y-5">
-          {feed.length === 0 ? (
+          {primeiroBloco.postagens.length === 0 ? (
             <div className="rounded-lg border border-borda bg-superficie p-6">
               <Vazio titulo="Nada por aqui ainda">
                 Os eventos do calendário e os comunicados da diretoria aparecem aqui.
@@ -311,7 +187,7 @@ export default async function PaginaInicio({ searchParams }: PageProps<"/">) {
               </Vazio>
             </div>
           ) : (
-            feed.map((p) => <Postagem key={`${p.tipo}-${p.id}`} p={p} admin={admin} />)
+            <FeedInfinito iniciais={primeiroBloco.postagens} temMaisInicial={primeiroBloco.temMais} admin={admin} />
           )}
         </section>
 
@@ -338,7 +214,7 @@ export default async function PaginaInicio({ searchParams }: PageProps<"/">) {
           {cartaoFicha}
         </div>
 
-        {proximos.length > 0 && (
+        {agenda.length > 0 && (
           <div className="mt-6">
             <div className="mb-3 flex items-center justify-between">
               <h2 className="text-sm font-semibold text-suave">Próximos eventos</h2>

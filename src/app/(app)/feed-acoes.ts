@@ -3,7 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { BUCKET_ARTES, ehCaminhoArte } from "@/lib/arte";
 import { exigirAdmin, exigirSessao } from "@/lib/auth";
+import { hojeISO } from "@/lib/format";
 import { notificar } from "@/lib/push";
+import { blocoDoFeed, POR_PAGINA } from "./_feed/dados";
 
 export type Resultado = { erro?: string; sucesso?: string };
 
@@ -15,6 +17,13 @@ const coluna = (alvo: Alvo) => (alvo.tipo === "evento" ? "evento_id" : "comunica
 /** Coluna da postagem já tipada para insert ({ evento_id } ou { comunicado_id }). */
 const postagem = (alvo: Alvo) => (alvo.tipo === "evento" ? { evento_id: alvo.id } : { comunicado_id: alvo.id });
 const alvoValido = (alvo: Alvo) => (alvo?.tipo === "evento" || alvo?.tipo === "comunicado") && ehUuid(alvo.id);
+
+/** Rolagem infinita: próximo bloco do feed a partir da posição `inicio` (no máximo 5 blocos por vez). */
+export async function carregarPostagens(inicio: number, quantidade: number = POR_PAGINA) {
+  if (!Number.isInteger(inicio) || inicio < 0 || !Number.isInteger(quantidade) || quantidade < 1) return { postagens: [], temMais: false };
+  const { supabase, perfil } = await exigirSessao();
+  return blocoDoFeed(supabase, perfil.id, hojeISO(), inicio, Math.min(quantidade, POR_PAGINA * 5));
+}
 
 export async function curtir(alvo: Alvo, curtido: boolean): Promise<Resultado> {
   if (!alvoValido(alvo)) return { erro: "Postagem inválida." };
