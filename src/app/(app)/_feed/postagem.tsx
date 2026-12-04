@@ -110,7 +110,7 @@ export function Postagem({ p, admin }: { p: DadosPostagem; admin: boolean }) {
     <article id={ancora} className="scroll-mt-20 border-b border-borda/70 bg-superficie pb-3 max-sm:-mx-4 sm:rounded-lg sm:border sm:pb-1">
       {janela}
       {editando && p.texto && (
-        <JanelaComunicado comunicado={{ id: p.id, texto: p.texto, imagem: p.imagem ?? null }} aoFechar={() => setEditando(false)} />
+        <JanelaComunicado autor={{ nome: p.autor, iniciais: p.autorIniciais }} comunicado={{ id: p.id, texto: p.texto, imagem: p.imagem ?? null }} aoFechar={() => setEditando(false)} />
       )}
       {lista && <QuemInteragiu alvo={alvo} abaInicial={lista} aoFechar={() => setLista(null)} />}
 

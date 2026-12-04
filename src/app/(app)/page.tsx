@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, ChevronRight, ClipboardList, ImagePlus, Megaphone, PartyPopper } from "lucide-react";
+import { ArrowRight, ChevronRight, ClipboardList, PartyPopper } from "lucide-react";
 import { AvisoAuto } from "@/components/aviso-auto";
 import { InstalarApp } from "@/components/instalar-app";
 import { BotaoLink, Vazio, cx } from "@/components/ui";
@@ -294,14 +294,7 @@ export default async function PaginaInicio({ searchParams }: PageProps<"/">) {
 
         {admin && (
           <div className="mt-3 max-sm:-mx-4 max-sm:border-b max-sm:border-borda/70 max-sm:bg-superficie max-sm:px-4 max-sm:py-3 sm:mt-5">
-            <NovoComunicado nome={perfil.nome}>
-              <span className="flex w-full items-center gap-3 text-left sm:rounded-lg sm:border sm:border-borda sm:bg-superficie sm:px-4 sm:py-3">
-                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-azul-600 text-sm font-bold text-white dark:bg-azul-500">{iniciais}</span>
-                <span className="h-10 flex-1 truncate rounded-full bg-fundo px-4 text-[15px] leading-10 text-suave">Publicar um comunicado…</span>
-                <Megaphone className="size-5 shrink-0 text-suave" aria-hidden />
-                <ImagePlus className="size-5 shrink-0 text-suave max-sm:hidden" aria-hidden />
-              </span>
-            </NovoComunicado>
+            <NovoComunicado autor={{ nome: perfil.nome, iniciais }} />
           </div>
         )}
 
