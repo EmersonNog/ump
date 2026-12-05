@@ -93,7 +93,7 @@ Os demais lançamentos têm origem "Livro" (livro e relatório bancário foram u
 - Planilha `.xlsx` (`/admin/painel/exportar[?ano=AAAA]`): abas *Resumo* (saldo anterior, entradas, saídas, saldo final e
   movimento por mês), *Por categoria* e *Lançamentos* (com saldo acumulado).
 - Relatório `.pdf` (`/admin/painel/relatorio[?ano=AAAA]`), para o Conselho: capa, visão geral, evolução do saldo,
-  composição por categoria, formas de pagamento e sócios, conferência e espaço para assinaturas. Gerado no servidor
+  composição por categoria, formas de pagamento e sócios e, no anexo, o movimento mês a mês. Gerado no servidor
   com `@react-pdf/renderer`; as fontes (Inter, licença OFL) ficam em `assets/relatorio/`.
 
 Os dois usam `src/lib/livro.ts`, que lê e consolida o livro (totais, meses, categorias, formas e sócios).

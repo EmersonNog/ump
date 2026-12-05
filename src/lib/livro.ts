@@ -31,7 +31,7 @@ function agrupar(lista: LancamentoLivro[], chave: (l: LancamentoLivro) => string
 
 /**
  * Livro financeiro de um ano (ou completo, com `ano` vazio) já consolidado: totais, saldo anterior,
- * movimento por mês, categorias, formas, sócios e conferência. Usado pela planilha e pelo relatório em PDF.
+ * movimento por mês, categorias, formas e sócios. Usado pela planilha e pelo relatório em PDF.
  * Só diretoria lê `lancamentos` e `socios` (RLS); chame depois de `exigirAdmin()`.
  */
 export async function carregarLivro(supabase: Supabase, ano: string) {
@@ -90,9 +90,6 @@ export async function carregarLivro(supabase: Supabase, ano: string) {
     : lancamentos.length
       ? `${dataBR(lancamentos[0].data)} a ${dataBR(lancamentos[lancamentos.length - 1].data)}`
       : "Sem lançamentos";
-  const semCategoria = lancamentos.filter((l) => l.categoria === "Sem categoria");
-  const semForma = lancamentos.filter((l) => l.forma === "Não informado");
-
   return {
     ano,
     periodo,
@@ -107,10 +104,6 @@ export async function carregarLivro(supabase: Supabase, ano: string) {
     categorias: agrupar(lancamentos, (l) => l.categoria),
     formas: agrupar(lancamentos, (l) => l.forma),
     socios: agrupar(lancamentos, (l) => l.socio_id),
-    conferencia: {
-      semCategoria: { quantidade: semCategoria.length, valor: centavos(semCategoria.reduce((s, l) => s + Math.abs(l.valor), 0)) },
-      semForma: { quantidade: semForma.length, valor: centavos(semForma.reduce((s, l) => s + Math.abs(l.valor), 0)) },
-    },
   };
 }
 

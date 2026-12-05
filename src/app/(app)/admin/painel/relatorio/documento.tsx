@@ -22,9 +22,7 @@ export const COR = {
   azulClaro: "#E8ECFF",
   laranja: "#FF6600",
   verde: "#0F7A4A",
-  verdeClaro: "#E3F4EC",
   vermelho: "#B42318",
-  vermelhoClaro: "#FDECEA",
   texto: "#1B1F2E",
   suave: "#5B6070",
   linha: "#E3E5EC",
@@ -173,17 +171,14 @@ function Bloco({
   detalhe,
   children,
   wrap = false,
-  quebra = false,
 }: {
   titulo: string;
   detalhe?: string;
   children: React.ReactNode;
   wrap?: boolean;
-  /** Começa numa página nova. */
-  quebra?: boolean;
 }) {
   return (
-    <View style={s.bloco} wrap={wrap} break={quebra}>
+    <View style={s.bloco} wrap={wrap}>
       <Text style={s.rotuloBloco}>{titulo}</Text>
       {detalhe ? (
         <Text style={s.detalheBloco}>{detalhe}</Text>
@@ -652,8 +647,7 @@ function BarrasMensais({ livro }: { livro: Livro }) {
 /** Linha com área: saldo acumulado mês a mês. */
 function LinhaSaldo({ livro }: { livro: Livro }) {
   const m = livro.meses;
-  // Com muitos meses a tabela vai para a página seguinte, então o gráfico ganha a página toda.
-  const Hg = m.length > 14 ? 300 : 200;
+  const Hg = 300;
   const esq = 54;
   const base = Hg - 22;
   const larg = UTIL - esq - 24;
@@ -746,6 +740,34 @@ function LinhaSaldo({ livro }: { livro: Livro }) {
         </Text>
       )}
     </Svg>
+  );
+}
+
+/** Leitura do gráfico de saldo: ponto mais alto, mais baixo e onde o período terminou. */
+function MarcosSaldo({ livro }: { livro: Livro }) {
+  const m = livro.meses;
+  if (!m.length) return null;
+  const maior = m.reduce((a, b) => (b.acumulado > a.acumulado ? b : a));
+  const menor = m.reduce((a, b) => (b.acumulado < a.acumulado ? b : a));
+  const ultimo = m[m.length - 1];
+  const itens = [
+    { rotulo: "Maior saldo", valor: maior.acumulado, mes: maior.rotulo, cor: COR.azul },
+    { rotulo: "Menor saldo", valor: menor.acumulado, mes: menor.rotulo, cor: menor.acumulado < 0 ? COR.vermelho : COR.texto },
+    { rotulo: "Saldo final", valor: ultimo.acumulado, mes: ultimo.rotulo, cor: COR.laranja },
+  ];
+  return (
+    <View style={{ flexDirection: "row", gap: 8 }}>
+      {itens.map((k) => (
+        <View key={k.rotulo} style={{ flex: 1, backgroundColor: COR.fundo, borderRadius: 6, padding: 14 }}>
+          <View style={{ flexDirection: "row", alignItems: "center" }}>
+            <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: k.cor, marginRight: 6 }} />
+            <Text style={{ fontSize: 7.5, color: COR.suave, letterSpacing: 0.8 }}>{k.rotulo.toUpperCase()}</Text>
+          </View>
+          <Text style={{ fontFamily: "InterDisplay", fontWeight: 600, fontSize: 16, color: COR.marinho, marginTop: 8 }}>{moeda(k.valor)}</Text>
+          <Text style={{ fontSize: 8.5, color: COR.suave, marginTop: 3 }}>{k.mes}</Text>
+        </View>
+      ))}
+    </View>
   );
 }
 
@@ -1085,60 +1107,6 @@ function BarrasHorizontais({
   );
 }
 
-function CartaoConferencia({
-  titulo,
-  detalhe,
-  quantidade,
-  valor,
-}: {
-  titulo: string;
-  detalhe: string;
-  quantidade: number;
-  valor: number;
-}) {
-  const ok = quantidade === 0;
-  return (
-    <View
-      style={{
-        flex: 1,
-        borderRadius: 6,
-        padding: 14,
-        backgroundColor: ok ? COR.verdeClaro : COR.vermelhoClaro,
-      }}
-    >
-      <Text
-        style={{
-          fontSize: 7.5,
-          letterSpacing: 0.8,
-          fontWeight: 600,
-          color: ok ? COR.verde : COR.vermelho,
-        }}
-      >
-        {ok ? "EM ORDEM" : "ATENÇÃO"}
-      </Text>
-      <Text
-        style={{
-          fontFamily: "InterDisplay",
-          fontWeight: 600,
-          fontSize: 12,
-          color: COR.marinho,
-          marginTop: 6,
-        }}
-      >
-        {titulo}
-      </Text>
-      <Text style={{ fontSize: 8.5, color: COR.suave, marginTop: 2 }}>
-        {detalhe}
-      </Text>
-      <Text style={{ fontSize: 10, marginTop: 10, fontWeight: 600 }}>
-        {ok
-          ? "Nenhum lançamento"
-          : `${quantidade} ${quantidade === 1 ? "lançamento" : "lançamentos"} · ${moeda(valor)}`}
-      </Text>
-    </View>
-  );
-}
-
 // ───────── Documento ─────────
 export function RelatorioFinanceiro({
   livro,
@@ -1199,7 +1167,7 @@ export function RelatorioFinanceiro({
           <TituloSecao
             numero="02"
             titulo="Evolução do saldo"
-            sub="Saldo acumulado ao fim de cada mês e o movimento mensal que o explica."
+            sub="Saldo acumulado ao fim de cada mês, com os pontos mais alto e mais baixo do período."
           />
           <Bloco
             titulo="Saldo acumulado"
@@ -1211,10 +1179,7 @@ export function RelatorioFinanceiro({
           >
             <LinhaSaldo livro={livro} />
           </Bloco>
-          {/* Muitos meses: a tabela começa numa página própria em vez de quebrar no meio. */}
-          <Bloco titulo="Movimento mensal" wrap quebra={livro.meses.length > 14}>
-            <TabelaMensal livro={livro} />
-          </Bloco>
+          <MarcosSaldo livro={livro} />
         </>,
       )}
 
@@ -1293,67 +1258,11 @@ export function RelatorioFinanceiro({
       {interna(
         <>
           <TituloSecao
-            numero="05"
-            titulo="Conferência e notas"
-            sub="Pontos verificados antes da auditoria e critérios usados neste relatório."
+            numero="ANEXO"
+            titulo="Movimento mensal"
+            sub="Entradas, saídas, resultado e saldo ao fim de cada mês do período."
           />
-          <Bloco titulo="Conferência">
-            <View style={{ flexDirection: "row", gap: 10 }}>
-              <CartaoConferencia
-                titulo="Sem categoria"
-                detalhe="Lançamentos em branco ou “??”"
-                {...livro.conferencia.semCategoria}
-              />
-              <CartaoConferencia
-                titulo="Sem forma de pagamento"
-                detalhe="Campo não informado"
-                {...livro.conferencia.semForma}
-              />
-            </View>
-          </Bloco>
-          <Bloco titulo="Notas">
-            {[
-              "Entradas são valores recebidos; saídas, valores pagos. Resultado = entradas − saídas.",
-              livro.ano
-                ? `O saldo acumulado parte do saldo anterior (${moeda(livro.saldoAnterior)}), formado pelos lançamentos dos anos anteriores.`
-                : "O saldo acumulado considera todo o livro, desde o primeiro lançamento.",
-              "Origem “Livro”: lançamento da tesouraria. Origem “App”: comprovante aprovado no app, lançado automaticamente.",
-              "Valores em reais (R$), conforme registrados no livro financeiro na data de geração deste relatório.",
-            ].map((n) => (
-              <View key={n} style={{ flexDirection: "row", marginBottom: 6 }}>
-                <Text style={{ color: COR.laranja, width: 12 }}>•</Text>
-                <Text style={{ flex: 1, lineHeight: 1.45, color: COR.texto }}>
-                  {n}
-                </Text>
-              </View>
-            ))}
-          </Bloco>
-          <View
-            wrap={false}
-            style={{ marginTop: 40, flexDirection: "row", gap: 40 }}
-          >
-            {["Tesouraria", "Presidência", "Conselho"].map((c) => (
-              <View key={c} style={{ flex: 1 }}>
-                <View
-                  style={{
-                    borderBottomWidth: 0.75,
-                    borderBottomColor: COR.texto,
-                    height: 36,
-                  }}
-                />
-                <Text
-                  style={{
-                    fontSize: 8.5,
-                    color: COR.suave,
-                    marginTop: 6,
-                    textAlign: "center",
-                  }}
-                >
-                  {c}
-                </Text>
-              </View>
-            ))}
-          </View>
+          <TabelaMensal livro={livro} />
         </>,
       )}
     </Document>
