@@ -88,6 +88,10 @@ sócios, conferência (sem categoria, sem forma, possíveis duplicados) e a list
 Comprovante marcado como **pago** entra sozinho no livro (origem "App"); se voltar para análise ou for recusado, sai.
 Os demais lançamentos têm origem "Livro" (livro e relatório bancário foram unificados).
 
+**Exportar planilha** (só diretoria) baixa o livro em `.xlsx` para prestação de contas, seguindo o ano escolhido no filtro
+(sem ano = livro completo): abas *Resumo* (saldo anterior, entradas, saídas, saldo final e movimento por mês),
+*Por categoria* e *Lançamentos* (com saldo acumulado). Rota: `/admin/painel/exportar[?ano=AAAA]`.
+
 Os dados da planilha não ficam no repositório (ele é público). Para importar (ou trocar pela versão nova da planilha;
 os lançamentos do app são mantidos):
 
