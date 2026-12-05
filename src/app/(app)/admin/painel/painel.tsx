@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDownRight, ArrowDownUp, ArrowUpRight, Download, Pencil, Plus, Search, Trash2, Users, Wallet, X } from "lucide-react";
+import { ArrowDownRight, ArrowDownUp, ArrowUpRight, Download, FileText, Pencil, Plus, Search, Trash2, Users, Wallet, X } from "lucide-react";
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { BotaoEnviar } from "@/components/botao-enviar";
 import { Aviso, Bloco, Botao, BotaoLink, Campo, Entrada, Selecao, Titulo, cx, segmentos, Indicador } from "@/components/ui";
@@ -153,7 +153,10 @@ export function Painel({ lancamentos, socios }: { lancamentos: Lancamento[]; soc
         }
         acao={
           <div className="flex flex-wrap items-center gap-2">
-            {/* A planilha segue o ano escolhido no filtro (sem ano = livro completo). */}
+            {/* Planilha e relatório seguem o ano escolhido no filtro (sem ano = livro completo). */}
+            <BotaoLink variante="secundario" href={`/admin/painel/relatorio${f.ano ? `?ano=${f.ano}` : ""}`} title="Baixar o relatório financeiro em PDF, com capa e gráficos">
+              <FileText className="size-[18px]" aria-hidden /> Relatório PDF{f.ano ? ` (${f.ano})` : ""}
+            </BotaoLink>
             <BotaoLink variante="secundario" href={`/admin/painel/exportar${f.ano ? `?ano=${f.ano}` : ""}`} title="Baixar o livro financeiro em .xlsx">
               <Download className="size-[18px]" aria-hidden /> Exportar planilha{f.ano ? ` (${f.ano})` : ""}
             </BotaoLink>

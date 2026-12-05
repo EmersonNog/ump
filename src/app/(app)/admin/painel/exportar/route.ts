@@ -1,11 +1,9 @@
 import ExcelJS from "exceljs";
 import { NextResponse, type NextRequest } from "next/server";
 import { exigirAdmin } from "@/lib/auth";
+import { anoValido, carregarLivro, centavos } from "@/lib/livro";
 
 const MOEDA = '"R$" #,##0.00;[Red]-"R$" #,##0.00';
-const MESES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
-/** Lê em blocos para não esbarrar no limite de linhas por consulta do Supabase. */
-const BLOCO = 1000;
 
 // Cores da UMP (ARGB).
 const MARINHO = "FF0B1033";
@@ -17,12 +15,8 @@ const CINZA = "FF6B7080";
 const VERDE = "FF0F7A4A";
 const VERMELHO = "FFB42318";
 
-/** Arredonda para centavos (somas em ponto flutuante deixam resíduos como 33300.2099…). */
-const centavos = (v: number) => Math.round(v * 100) / 100;
 const preencher = (cor: string): ExcelJS.Fill => ({ type: "pattern", pattern: "solid", fgColor: { argb: cor } });
 const fina = (cor = LINHA): Partial<ExcelJS.Border> => ({ style: "thin", color: { argb: cor } });
-
-type Lancamento = { data: string; detalhes: string; valor: number; categoria: string; forma: string; origem: string; socio_id: string | null };
 
 /** Linha de cabeçalho de tabela: fundo marinho, texto branco em negrito; colunas de valor alinhadas à direita. */
 function cabecalho(ws: ExcelJS.Worksheet, linha: number, textos: string[], primeiraCol: number, numericasDe: number) {
@@ -103,42 +97,15 @@ function configurarPagina(ws: ExcelJS.Worksheet, retrato = true, umaPagina = fal
  */
 export async function GET(req: NextRequest) {
   const { supabase } = await exigirAdmin();
-  const anoParam = req.nextUrl.searchParams.get("ano") ?? "";
-  const ano = /^\d{4}$/.test(anoParam) ? anoParam : "";
-
-  const lancamentos: Lancamento[] = [];
-  for (let de = 0; ; de += BLOCO) {
-    let q = supabase
-      .from("lancamentos")
-      .select("data, detalhes, valor, categoria, forma, origem, socio_id")
-      .order("data")
-      .order("created_at")
-      .range(de, de + BLOCO - 1);
-    if (ano) q = q.gte("data", `${ano}-01-01`).lte("data", `${ano}-12-31`);
-    const { data, error } = await q;
-    if (error) return new NextResponse("Não foi possível ler o livro financeiro.", { status: 500 });
-    lancamentos.push(...data.map((l) => ({ ...l, valor: Number(l.valor) })));
-    if (data.length < BLOCO) break;
+  const ano = anoValido(req.nextUrl.searchParams.get("ano"));
+  let dados;
+  try {
+    dados = await carregarLivro(supabase, ano);
+  } catch {
+    return new NextResponse("Não foi possível ler o livro financeiro.", { status: 500 });
   }
-  // Com ano escolhido, o saldo acumulado parte do que sobrou dos anos anteriores.
-  let saldoAnterior = 0;
-  for (let de = 0; ano; de += BLOCO) {
-    const { data, error } = await supabase.from("lancamentos").select("valor").lt("data", `${ano}-01-01`).order("id").range(de, de + BLOCO - 1);
-    if (error) return new NextResponse("Não foi possível ler o livro financeiro.", { status: 500 });
-    saldoAnterior += data.reduce((s, l) => s + Number(l.valor), 0);
-    if (data.length < BLOCO) break;
-  }
-  saldoAnterior = centavos(saldoAnterior);
-  const { data: socios } = await supabase.from("socios").select("id, nome");
-  const nomeSocio = new Map((socios ?? []).map((s) => [s.id, s.nome]));
-
-  const entradas = centavos(lancamentos.filter((l) => l.valor > 0).reduce((s, l) => s + l.valor, 0));
-  const saidas = centavos(-lancamentos.filter((l) => l.valor < 0).reduce((s, l) => s + l.valor, 0));
-  const resultado = centavos(entradas - saidas);
-  const saldoFinal = centavos(saldoAnterior + resultado);
-  const dataBR = (d: string) => d.split("-").reverse().join("/");
+  const { lancamentos, nomeSocio, saldoAnterior, entradas, saidas, resultado, saldoFinal, periodo } = dados;
   const hoje = new Date().toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
-  const periodo = ano ? `Ano de ${ano}` : lancamentos.length ? `${dataBR(lancamentos[0].data)} a ${dataBR(lancamentos[lancamentos.length - 1].data)}` : "Sem lançamentos";
   const contexto = `${periodo}   ·   ${lancamentos.length} lançamentos   ·   Gerado em ${hoje}`;
 
   const livro = new ExcelJS.Workbook();
@@ -191,18 +158,7 @@ export async function GET(req: NextRequest) {
   lin += 2;
 
   // Movimento por mês.
-  const porMes = new Map<string, { e: number; s: number }>();
-  for (const l of lancamentos) {
-    const m = porMes.get(l.data.slice(0, 7)) ?? { e: 0, s: 0 };
-    if (l.valor > 0) m.e += l.valor;
-    else m.s -= l.valor;
-    porMes.set(l.data.slice(0, 7), m);
-  }
-  let acumulado = saldoAnterior;
-  const meses = [...porMes].map(([m, { e, s }]) => {
-    acumulado += e - s;
-    return [`${MESES[Number(m.slice(5, 7)) - 1]}/${m.slice(0, 4)}`, centavos(e), centavos(s), centavos(e - s), centavos(acumulado)];
-  });
+  const meses = dados.meses.map((m) => [m.rotulo, m.entradas, m.saidas, m.resultado, m.acumulado]);
   secao(resumo, lin, "Movimento por mês", 2, 6);
   cabecalho(resumo, lin + 1, ["Mês", "Entradas", "Saídas", "Resultado", "Saldo acumulado"], 2, 1);
   corpo(resumo, lin + 2, meses, 2, [undefined, MOEDA, MOEDA, MOEDA, MOEDA]);
@@ -220,16 +176,9 @@ export async function GET(req: NextRequest) {
   configurarPagina(cat);
   [30, 16, 16, 16].forEach((w, i) => (cat.getColumn(i + 2).width = w));
   titulo(cat, "Por categoria", contexto);
-  const porCategoria = new Map<string, { e: number; s: number }>();
-  for (const l of lancamentos) {
-    const c = porCategoria.get(l.categoria) ?? { e: 0, s: 0 };
-    if (l.valor > 0) c.e += l.valor;
-    else c.s -= l.valor;
-    porCategoria.set(l.categoria, c);
-  }
-  const categorias = [...porCategoria]
-    .sort((a, b) => b[1].e + b[1].s - (a[1].e + a[1].s))
-    .map(([c, { e, s }]) => [c, centavos(e), centavos(s), centavos(e - s)]);
+  const categorias = [...dados.categorias]
+    .sort((a, b) => b.entradas + b.saidas - (a.entradas + a.saidas))
+    .map((g) => [g.chave, g.entradas, g.saidas, centavos(g.entradas - g.saidas)]);
   cabecalho(cat, 5, ["Categoria", "Entradas", "Saídas", "Saldo"], 2, 1);
   corpo(cat, 6, categorias, 2, [undefined, MOEDA, MOEDA, MOEDA]);
   total(cat, 6 + categorias.length, ["Total", entradas, saidas, resultado], 2);

@@ -88,9 +88,15 @@ sócios, conferência (sem categoria, sem forma, possíveis duplicados) e a list
 Comprovante marcado como **pago** entra sozinho no livro (origem "App"); se voltar para análise ou for recusado, sai.
 Os demais lançamentos têm origem "Livro" (livro e relatório bancário foram unificados).
 
-**Exportar planilha** (só diretoria) baixa o livro em `.xlsx` para prestação de contas, seguindo o ano escolhido no filtro
-(sem ano = livro completo): abas *Resumo* (saldo anterior, entradas, saídas, saldo final e movimento por mês),
-*Por categoria* e *Lançamentos* (com saldo acumulado). Rota: `/admin/painel/exportar[?ano=AAAA]`.
+**Exportar planilha** e **Relatório PDF** (só diretoria) seguem o ano escolhido no filtro (sem ano = livro completo):
+
+- Planilha `.xlsx` (`/admin/painel/exportar[?ano=AAAA]`): abas *Resumo* (saldo anterior, entradas, saídas, saldo final e
+  movimento por mês), *Por categoria* e *Lançamentos* (com saldo acumulado).
+- Relatório `.pdf` (`/admin/painel/relatorio[?ano=AAAA]`), para o Conselho: capa, visão geral, evolução do saldo,
+  composição por categoria, formas de pagamento e sócios, conferência e espaço para assinaturas. Gerado no servidor
+  com `@react-pdf/renderer`; as fontes (Inter, licença OFL) ficam em `assets/relatorio/`.
+
+Os dois usam `src/lib/livro.ts`, que lê e consolida o livro (totais, meses, categorias, formas e sócios).
 
 Os dados da planilha não ficam no repositório (ele é público). Para importar (ou trocar pela versão nova da planilha;
 os lançamentos do app são mantidos):
