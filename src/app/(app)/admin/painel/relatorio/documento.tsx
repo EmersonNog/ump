@@ -368,13 +368,10 @@ function Capa({
           left: 56,
           right: 56,
           bottom: 48,
-          flexDirection: "row",
-          justifyContent: "space-between",
           fontSize: 8,
           color: "#8E95BA",
         }}
       >
-        <Text>Preparado pela tesouraria para o Conselho</Text>
         <Text>
           {livro.lancamentos.length} lançamentos · gerado em {gerado}
         </Text>
