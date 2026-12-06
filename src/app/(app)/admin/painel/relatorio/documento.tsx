@@ -956,6 +956,58 @@ function Rosca({
   );
 }
 
+/** As 15 maiores saídas individuais do período, com a participação de cada uma no total de saídas. */
+function MaioresDespesas({ livro }: { livro: Livro }) {
+  const saidas = livro.lancamentos.filter((l) => l.valor < 0).sort((a, b) => a.valor - b.valor);
+  const top = saidas.slice(0, 15);
+  if (!top.length) return <Text style={{ color: COR.suave }}>Nenhuma saída no período.</Text>;
+  const soma = top.reduce((t, l) => t - l.valor, 0);
+  const dataBR = (d: string) => d.split("-").reverse().join("/");
+  const cols = [
+    { t: "Data", w: 0.75, a: "left" as const },
+    { t: "Descrição", w: 2.4, a: "left" as const },
+    { t: "Categoria", w: 1.1, a: "left" as const },
+    { t: "Forma", w: 0.7, a: "left" as const },
+    { t: "Valor", w: 1, a: "right" as const },
+    { t: "% saídas", w: 0.7, a: "right" as const },
+  ];
+  const cel = (txt: string, i: number, st: object = {}) => (
+    <Text key={i} style={{ flex: cols[i].w, textAlign: cols[i].a, paddingRight: i < cols.length - 1 ? 6 : 0, ...st }}>
+      {txt}
+    </Text>
+  );
+  return (
+    <View>
+      <View style={{ backgroundColor: COR.fundo, borderRadius: 6, padding: 14, marginBottom: 16, flexDirection: "row", alignItems: "center" }}>
+        <Text style={{ flex: 1, fontSize: 9.5, color: COR.texto, lineHeight: 1.4 }}>
+          {`As ${top.length} maiores despesas somam ${moeda(soma)}, ${pct(soma, livro.saidas)} de todas as saídas do período (${saidas.length} lançamentos de saída).`}
+        </Text>
+        <Text style={{ fontFamily: "InterDisplay", fontWeight: 700, fontSize: 20, color: COR.laranja, marginLeft: 16 }}>{pct(soma, livro.saidas)}</Text>
+      </View>
+      <View style={{ fontSize: 8.5 }}>
+        <View style={{ flexDirection: "row", backgroundColor: COR.marinho, color: "#FFFFFF", paddingVertical: 6, paddingHorizontal: 8, borderRadius: 3, fontWeight: 600 }}>
+          {cols.map((c, i) => cel(c.t, i))}
+        </View>
+        {top.map((l, k) => (
+          <View key={`${l.data}-${k}`} wrap={false} style={{ flexDirection: "row", alignItems: "center", paddingVertical: 6, paddingHorizontal: 8, backgroundColor: k % 2 ? COR.fundo : "#FFFFFF" }}>
+            {cel(dataBR(l.data), 0, { color: COR.suave })}
+            {cel(l.detalhes, 1)}
+            {cel(l.categoria, 2)}
+            {cel(l.forma, 3, { color: COR.suave })}
+            {cel(moeda(-l.valor), 4, { fontWeight: 600 })}
+            {cel(pct(-l.valor, livro.saidas), 5, { color: COR.suave })}
+          </View>
+        ))}
+        <View wrap={false} style={{ flexDirection: "row", paddingVertical: 7, paddingHorizontal: 8, backgroundColor: COR.azulClaro, borderTopWidth: 1.2, borderTopColor: COR.azul, fontWeight: 600, color: COR.marinho }}>
+          {cel(`Total das ${top.length}`, 0, { flex: cols[0].w + cols[1].w + cols[2].w + cols[3].w })}
+          {cel(moeda(soma), 4)}
+          {cel(pct(soma, livro.saidas), 5)}
+        </View>
+      </View>
+    </View>
+  );
+}
+
 function TabelaCategorias({ livro }: { livro: Livro }) {
   const linhas = [...livro.categorias].sort(
     (a, b) => b.entradas + b.saidas - (a.entradas + a.saidas),
@@ -1255,11 +1307,22 @@ export function RelatorioFinanceiro({
       {interna(
         <>
           <TituloSecao
-            numero="ANEXO"
+            numero="ANEXO A"
             titulo="Movimento mensal"
             sub="Entradas, saídas, resultado e saldo ao fim de cada mês do período."
           />
           <TabelaMensal livro={livro} />
+        </>,
+      )}
+
+      {interna(
+        <>
+          <TituloSecao
+            numero="ANEXO B"
+            titulo="Maiores despesas"
+            sub="As saídas individuais de maior valor no período, da maior para a menor."
+          />
+          <MaioresDespesas livro={livro} />
         </>,
       )}
     </Document>
