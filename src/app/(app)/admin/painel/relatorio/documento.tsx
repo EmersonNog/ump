@@ -58,12 +58,23 @@ const W = 595.28;
 const MARGEM = 48;
 const UTIL = W - 2 * MARGEM;
 
+/** Arcos concêntricos da capa, reaproveitados como grafismo nas páginas internas. */
+function Arcos({ largura, altura, cx, cy, raios, cor, opacidade, destaque }: { largura: number; altura: number; cx: number; cy: number; raios: number[]; cor: string; opacidade: number; destaque?: number }) {
+  return (
+    <Svg width={largura} height={altura}>
+      {raios.map((r, i) => (
+        <Circle key={r} cx={cx} cy={cy} r={r} stroke={cor} strokeWidth={i === destaque ? 1.2 : 0.6} strokeOpacity={i === destaque ? Math.min(1, opacidade * 2) : opacidade} fill="none" />
+      ))}
+    </Svg>
+  );
+}
+
 const s = StyleSheet.create({
   pagina: {
     fontFamily: "Inter",
     fontSize: 9.5,
     color: COR.texto,
-    paddingTop: 92,
+    paddingTop: 190,
     paddingBottom: 64,
     paddingHorizontal: MARGEM,
     backgroundColor: "#FFFFFF",
@@ -77,7 +88,7 @@ const s = StyleSheet.create({
     alignItems: "center",
     paddingBottom: 12,
     borderBottomWidth: 0.75,
-    borderBottomColor: COR.linha,
+    borderBottomColor: "#2A3163",
   },
   rodape: {
     position: "absolute",
@@ -101,11 +112,11 @@ const s = StyleSheet.create({
   titulo: {
     fontFamily: "InterDisplay",
     fontWeight: 700,
-    fontSize: 22,
-    color: COR.marinho,
+    fontSize: 24,
+    color: "#FFFFFF",
     letterSpacing: -0.4,
   },
-  sub: { fontSize: 9.5, color: COR.suave, marginTop: 4, lineHeight: 1.45 },
+  sub: { fontSize: 9.5, color: "#C9CEE8", marginTop: 4, lineHeight: 1.45 },
   bloco: { marginBottom: 22 },
   rotuloBloco: {
     fontFamily: "Inter",
@@ -118,19 +129,16 @@ const s = StyleSheet.create({
 });
 
 // ───────── Estrutura das páginas ─────────
+/** Cabeçalho sobre a faixa marinho: emblema claro, nome e período. */
 function Cabecalho({ periodo, emblema }: { periodo: string; emblema: Buffer }) {
   return (
     <View style={s.cabecalho} fixed>
       {/* eslint-disable-next-line jsx-a11y/alt-text -- Image do react-pdf, não é <img> */}
       <Image src={emblema} style={{ width: 9, height: 16, marginRight: 8 }} />
-      <Text style={{ fontWeight: 600, fontSize: 8.5, color: COR.marinho }}>
-        UMP Jóquei
-      </Text>
-      <Text style={{ fontSize: 8.5, color: COR.suave, marginHorizontal: 5 }}>·</Text>
-      <Text style={{ fontSize: 8.5, color: COR.suave }}>Relatório financeiro</Text>
-      <Text style={{ marginLeft: "auto", fontSize: 8.5, color: COR.suave }}>
-        {periodo}
-      </Text>
+      <Text style={{ fontWeight: 600, fontSize: 8.5, color: "#FFFFFF" }}>UMP Jóquei</Text>
+      <Text style={{ fontSize: 8.5, color: COR.azulSuave, marginHorizontal: 5 }}>·</Text>
+      <Text style={{ fontSize: 8.5, color: COR.azulSuave }}>Relatório financeiro</Text>
+      <Text style={{ marginLeft: "auto", fontSize: 8.5, color: COR.azulSuave }}>{periodo}</Text>
     </View>
   );
 }
@@ -148,20 +156,19 @@ function Rodape({ gerado }: { gerado: string }) {
   );
 }
 
-function TituloSecao({
-  numero,
-  titulo,
-  sub,
-}: {
-  numero: string;
-  titulo: string;
-  sub: string;
-}) {
+/** Faixa marinho no topo da página (como a capa): número em laranja, título, subtítulo e os arcos no canto. */
+function TituloSecao({ numero, titulo, sub }: { numero: string; titulo: string; sub: string }) {
   return (
-    <View style={s.secao}>
-      <Text style={s.num}>{numero}</Text>
-      <Text style={s.titulo}>{titulo}</Text>
-      <Text style={s.sub}>{sub}</Text>
+    <View style={{ position: "absolute", top: 0, left: 0, width: W, height: 158, backgroundColor: COR.marinho }}>
+      <View style={{ position: "absolute", top: 0, left: 0 }}>
+        <Arcos largura={W} altura={158} cx={W + 30} cy={20} raios={[60, 110, 160, 210]} cor={COR.azul} opacidade={0.55} destaque={2} />
+      </View>
+      <View style={{ position: "absolute", left: MARGEM, right: 150, top: 76 }}>
+        <Text style={s.num}>{numero}</Text>
+        <Text style={s.titulo}>{titulo}</Text>
+        <Text style={s.sub}>{sub}</Text>
+      </View>
+      <View style={{ position: "absolute", left: 0, bottom: 0, width: W, height: 3, backgroundColor: COR.laranja }} />
     </View>
   );
 }
@@ -1161,18 +1168,18 @@ export function RelatorioFinanceiro({
   livro,
   gerado,
   emblemaClaro,
-  emblema,
 }: {
   livro: Livro;
   gerado: string;
   emblemaClaro: Buffer;
-  emblema: Buffer;
 }) {
   const periodo = livro.ano ? `Ano de ${livro.ano}` : livro.periodo;
   const interna = (children: React.ReactNode) => (
     <Page size="A4" style={s.pagina}>
-      <Cabecalho periodo={periodo} emblema={emblema} />
       {children}
+      {/* O cabeçalho vem depois do conteúdo para ficar por cima da faixa marinho do título. */}
+      <Cabecalho periodo={periodo} emblema={emblemaClaro} />
+      <View fixed style={{ position: "absolute", left: 0, bottom: 0, width: W, height: 4, backgroundColor: COR.laranja }} />
       <Rodape gerado={gerado} />
     </Page>
   );
@@ -1240,16 +1247,8 @@ export function RelatorioFinanceiro({
             sub="De onde veio e para onde foi o dinheiro, com a participação de cada categoria no total."
           />
           <View style={{ flexDirection: "row", gap: 28 }}>
-            <Rosca
-              grupos={livro.categorias}
-              campo="entradas"
-              titulo="Entradas por categoria"
-            />
-            <Rosca
-              grupos={livro.categorias}
-              campo="saidas"
-              titulo="Saídas por categoria"
-            />
+            <Rosca grupos={livro.categorias} campo="entradas" titulo="Entradas por categoria" />
+            <Rosca grupos={livro.categorias} campo="saidas" titulo="Saídas por categoria" />
           </View>
           <View style={{ marginTop: 18 }}>
             <Bloco

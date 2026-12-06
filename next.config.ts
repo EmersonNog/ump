@@ -27,7 +27,7 @@ const nextConfig: NextConfig = {
   // O relatório em PDF roda no servidor com o react-pdf e lê fontes e emblema do disco.
   serverExternalPackages: ["@react-pdf/renderer"],
   outputFileTracingIncludes: {
-    "/admin/painel/relatorio": ["./assets/relatorio/*.ttf", "./public/marca/ump-emblema.png", "./public/marca/ump-emblema-escuro.png"],
+    "/admin/painel/relatorio": ["./assets/relatorio/*.ttf", "./public/marca/ump-emblema-escuro.png"],
   },
   // Todas as telas dependem do usuário logado: renderização dinâmica, sem cacheComponents.
   turbopack: {

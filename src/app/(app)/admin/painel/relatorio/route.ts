@@ -33,14 +33,10 @@ export async function GET(req: NextRequest) {
   } catch {
     return new NextResponse("Não foi possível ler o livro financeiro.", { status: 500 });
   }
-  const [, emblema, emblemaClaro] = await Promise.all([
-    prepararFontes(),
-    readFile(join(process.cwd(), "public/marca/ump-emblema.png")),
-    readFile(join(process.cwd(), "public/marca/ump-emblema-escuro.png")),
-  ]);
+  const [, emblemaClaro] = await Promise.all([prepararFontes(), readFile(join(process.cwd(), "public/marca/ump-emblema-escuro.png"))]);
   const gerado = new Date().toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
   // O componente devolve o <Document> (é o que o renderToBuffer exige como raiz); não usa hooks.
-  const pdf = await renderToBuffer(RelatorioFinanceiro({ livro, gerado, emblema, emblemaClaro }));
+  const pdf = await renderToBuffer(RelatorioFinanceiro({ livro, gerado, emblemaClaro }));
 
   return new NextResponse(new Uint8Array(pdf), {
     headers: {
