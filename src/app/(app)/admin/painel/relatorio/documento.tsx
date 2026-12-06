@@ -159,7 +159,8 @@ function Rodape({ gerado }: { gerado: string }) {
 /** Faixa marinho no topo da página (como a capa): número em laranja, título, subtítulo e os arcos no canto. */
 function TituloSecao({ numero, titulo, sub }: { numero: string; titulo: string; sub: string }) {
   return (
-    <View style={{ position: "absolute", top: 0, left: 0, width: W, height: 158, backgroundColor: COR.marinho }}>
+    // `fixed`: se a seção continuar em outra página, a faixa (e o cabeçalho branco sobre ela) se repete.
+    <View fixed style={{ position: "absolute", top: 0, left: 0, width: W, height: 158, backgroundColor: COR.marinho }}>
       <View style={{ position: "absolute", top: 0, left: 0 }}>
         <Arcos largura={W} altura={158} cx={W + 30} cy={20} raios={[60, 110, 160, 210]} cor={COR.azul} opacidade={0.55} destaque={2} />
       </View>
@@ -178,14 +179,17 @@ function Bloco({
   detalhe,
   children,
   wrap = false,
+  ultimo = false,
 }: {
   titulo: string;
   detalhe?: string;
   children: React.ReactNode;
   wrap?: boolean;
+  /** Último bloco da página: sem margem inferior (a margem sozinha abriria uma página em branco). */
+  ultimo?: boolean;
 }) {
   return (
-    <View style={s.bloco} wrap={wrap}>
+    <View style={ultimo ? [s.bloco, { marginBottom: 0 }] : s.bloco} wrap={wrap}>
       <Text style={s.rotuloBloco}>{titulo}</Text>
       {detalhe ? (
         <Text style={s.detalheBloco}>{detalhe}</Text>
@@ -508,7 +512,7 @@ function Destaques({ livro }: { livro: Livro }) {
     ],
   ];
   return (
-    <Bloco titulo="Destaques do período">
+    <Bloco titulo="Destaques do período" ultimo>
       {itens.map(([r, v], i) => (
         <View
           key={r}
@@ -719,7 +723,8 @@ function LinhaSaldo({ livro }: { livro: Livro }) {
         />
       ))}
       {m.map((p, i) =>
-        i % cada === 0 || i === m.length - 1 ? (
+        // O último mês sempre aparece; o rótulo regular colado nele é pulado para não encavalar.
+        (i % cada === 0 && m.length - 1 - i >= cada) || i === m.length - 1 ? (
           <Text
             key={p.mes}
             x={x(i)}
@@ -1025,7 +1030,8 @@ function TabelaCategorias({ livro }: { livro: Livro }) {
     { t: "Saídas", w: 1, a: "right" as const },
     { t: "Saldo", w: 1, a: "right" as const },
   ];
-  const pv = linhas.length > 9 ? 3 : 5;
+  // Muitas categorias: linhas mais baixas para a tabela caber na página junto com as roscas.
+  const pv = linhas.length > 12 ? 2 : linhas.length > 9 ? 3 : 5;
   const cel = (txt: string, i: number, st: object = {}) => (
     <Text key={i} style={{ flex: cols[i].w, textAlign: cols[i].a, ...st }}>
       {txt}
@@ -1255,6 +1261,7 @@ export function RelatorioFinanceiro({
               titulo="Resultado por categoria"
               detalhe="Categorias com saldo negativo gastaram mais do que arrecadaram no período"
               wrap
+              ultimo
             >
               <TabelaCategorias livro={livro} />
             </Bloco>
@@ -1285,6 +1292,7 @@ export function RelatorioFinanceiro({
           <Bloco
             titulo="Sócios com ID"
             detalhe="10 maiores contribuições (entradas)"
+            ultimo
           >
             {socios.length ? (
               <BarrasHorizontais

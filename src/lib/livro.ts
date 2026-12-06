@@ -11,8 +11,11 @@ const MESES_CURTOS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "s
 /** Lê em blocos para não esbarrar no limite de linhas por consulta do Supabase. */
 const BLOCO = 1000;
 
-/** Arredonda para centavos (somas em ponto flutuante deixam resíduos como 33300.2099…). */
-export const centavos = (v: number) => Math.round(v * 100) / 100;
+/**
+ * Arredonda para centavos (somas em ponto flutuante deixam resíduos como 33300.2099…).
+ * O `|| 0` troca o "zero negativo" (ex.: -0,000001 arredondado) por 0, senão aparece "-R$ 0,00".
+ */
+export const centavos = (v: number) => Math.round(v * 100) / 100 || 0;
 /** `?ano=AAAA` válido ou "" (livro completo). */
 export const anoValido = (v: string | null) => (v && /^\d{4}$/.test(v) ? v : "");
 
