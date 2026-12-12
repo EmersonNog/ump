@@ -31,14 +31,14 @@ import { cx } from "./ui";
 type Item = { href: string; rotulo: string; Icone: typeof Home; contador?: number; busca?: string };
 
 /**
- * Menu num tom só, o azul da marca: ícone num quadradinho azul-claro e, na tela aberta, azul royal cheio.
- * O laranja fica reservado para as ações (botões), como no restante do app.
+ * Menu num tom só: azul da marca no modo claro e laranja no escuro (o azul royal some no fundo marinho).
+ * Ícone num quadradinho de tom claro e, na tela aberta, a cor cheia.
  */
 export const TOM_MENU = {
-  icone: "bg-azul-50 text-azul-700 dark:bg-azul-950/70 dark:text-azul-300",
-  cheio: "bg-azul-600 text-white",
-  linha: "bg-azul-50/80 text-azul-900 dark:bg-azul-950/50 dark:text-azul-100",
-  texto: "text-azul-700 dark:text-azul-300",
+  icone: "bg-azul-50 text-azul-700 dark:bg-laranja-950/60 dark:text-laranja-300",
+  cheio: "bg-azul-600 text-white dark:bg-laranja-500",
+  linha: "bg-azul-50/80 text-azul-900 dark:bg-laranja-950/40 dark:text-laranja-100",
+  texto: "text-azul-700 dark:text-laranja-400",
 } as const;
 
 /** Telas do app; `busca` acrescenta sinônimos para o "Buscar tela". */
@@ -296,7 +296,8 @@ export function BarraInferior({ admin, pendentes }: { admin: boolean; pendentes:
                 >
                   <Icone className="size-[21px]" strokeWidth={selecionado ? 2.3 : 1.8} aria-hidden />
                   {!!contador && (
-                    <span className="absolute -top-1 right-0.5 min-w-5 rounded-full bg-laranja-500 px-1 text-center text-[10px] leading-5 font-bold text-azul-950">
+                    // O anel na cor da barra separa o contador da pílula laranja da aba ativa (modo escuro).
+                    <span className="absolute -top-1.5 right-0 min-w-5 rounded-full bg-laranja-500 px-1 text-center text-[10px] leading-5 font-bold text-azul-950 ring-2 ring-superficie">
                       {contador > 99 ? "99+" : contador}
                     </span>
                   )}

@@ -6,7 +6,7 @@ import { ChartLine, ClipboardList, FileCheck, ReceiptText, UserCheck, Users } fr
 import { TOM_MENU } from "@/components/navegacao";
 import { cx, segmentos } from "@/components/ui";
 
-/** Mesmos ícones do menu lateral; a aba aberta leva o azul do menu. */
+/** Mesmos ícones do menu lateral; a aba aberta leva a cor do menu (azul no claro, laranja no escuro). */
 const ABAS = [
   { href: "/admin", rotulo: "Comprovantes", Icone: FileCheck },
   { href: "/admin/cobrancas", rotulo: "Cobranças", Icone: ReceiptText },
@@ -28,7 +28,7 @@ export function AbasAdmin() {
               <Link
                 href={href}
                 aria-current={ativa ? "page" : undefined}
-                className={cx(segmentos.item, "inline-flex items-center gap-1.5", ativa && segmentos.ativo)}
+                className={cx(segmentos.item, "inline-flex items-center gap-1.5", ativa && segmentos.ativo, ativa && "dark:!text-laranja-400")}
               >
                 <Icone className={cx("size-4", ativa ? TOM_MENU.texto : "text-suave")} strokeWidth={ativa ? 2.3 : 2} aria-hidden />
                 {rotulo}
