@@ -1,10 +1,12 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { BotaoEnviar } from "@/components/botao-enviar";
-import { AreaTexto, Aviso, Campo, Entrada } from "@/components/ui";
+import { AreaTexto, Aviso, Campo, Entrada, Selecao } from "@/components/ui";
 import { criarEvento, gerarMensalidades, type Resultado } from "../actions";
+
+const MESES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
 
 /** Mensagem de sucesso com atalho de volta para a lista. */
 function Sucesso({ texto }: { texto: string }) {
@@ -63,15 +65,36 @@ export function FormEvento() {
   );
 }
 
-export function FormMensalidades({ anoAtual }: { anoAtual: number }) {
+/**
+ * Gera as mensalidades de um ano, do mês inicial até dezembro. No ano corrente o mês inicial começa no mês atual
+ * (ex.: app lançado em dezembro gera só dezembro); trocando o ano, volta para janeiro.
+ */
+export function FormMensalidades({ anoAtual, mesAtual }: { anoAtual: number; mesAtual: number }) {
   const [estado, acao] = useActionState(gerarMensalidades, {});
+  const [ano, setAno] = useState(String(anoAtual));
+  const [inicio, setInicio] = useState(mesAtual);
+
+  function trocarAno(valor: string) {
+    setAno(valor);
+    setInicio(Number(valor) === anoAtual ? mesAtual : 1);
+  }
+
   return (
     <form action={acao} className="space-y-4">
       {estado.erro && <Aviso>{estado.erro}</Aviso>}
       {estado.sucesso && <Sucesso texto={estado.sucesso} />}
-      <div className="grid grid-cols-1 gap-3 min-[380px]:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3">
         <Campo rotulo="Ano">
-          <Entrada name="ano" type="number" defaultValue={anoAtual} min={2020} max={2100} required />
+          <Entrada name="ano" type="number" value={ano} onChange={(e) => trocarAno(e.target.value)} min={2020} max={2100} required />
+        </Campo>
+        <Campo rotulo="A partir de">
+          <Selecao name="inicio" value={inicio} onChange={(e) => setInicio(Number(e.target.value))}>
+            {MESES.map((m, i) => (
+              <option key={m} value={i + 1}>
+                {m}
+              </option>
+            ))}
+          </Selecao>
         </Campo>
         <Campo rotulo="Valor (R$)">
           <Entrada name="valor" inputMode="decimal" placeholder="20,00" required />
@@ -80,7 +103,12 @@ export function FormMensalidades({ anoAtual }: { anoAtual: number }) {
           <Entrada name="dia" type="number" defaultValue={10} min={1} max={28} required />
         </Campo>
       </div>
-      <p className="text-xs text-suave">Meses que já existem nesse ano são mantidos como estão.</p>
+      <p className="text-xs text-suave">
+        {inicio === 12
+          ? `Cria só a mensalidade de dezembro/${ano || "…"}.`
+          : `Cria ${13 - inicio} mensalidades: ${MESES[inicio - 1].toLowerCase()} a dezembro de ${ano || "…"}.`}{" "}
+        Meses que já existem são mantidos como estão.
+      </p>
       <Avisar />
       <BotaoEnviar className="w-full">Gerar mensalidades</BotaoEnviar>
     </form>

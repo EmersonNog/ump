@@ -101,7 +101,11 @@ export default async function PaginaNovaCobranca({ searchParams }: PageProps<"/a
           </Link>
         }
       >
-        {tipo === "evento" ? <FormEvento /> : <FormMensalidades anoAtual={Number(hojeISO().slice(0, 4))} />}
+        {tipo === "evento" ? (
+          <FormEvento />
+        ) : (
+          <FormMensalidades anoAtual={Number(hojeISO().slice(0, 4))} mesAtual={Number(hojeISO().slice(5, 7))} />
+        )}
       </Bloco>
     </div>
   );

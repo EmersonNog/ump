@@ -126,9 +126,12 @@ export async function gerarMensalidades(_: Resultado, form: FormData): Promise<R
   const ano = Number(form.get("ano"));
   const valor = lerValor(String(form.get("valor") ?? ""));
   const dia = Number(form.get("dia") || 10);
+  // Mês inicial: permite começar no meio do ano (ex.: só dezembro no ano em que o app começa a ser usado).
+  const inicio = Number(form.get("inicio") || 1);
   const avisar = form.get("avisar") === "on";
 
   if (!Number.isInteger(ano) || ano < 2020 || ano > 2100) return { erro: "Ano inválido." };
+  if (!Number.isInteger(inicio) || inicio < 1 || inicio > 12) return { erro: "Mês inicial inválido." };
   if (!valor) return { erro: "Informe um valor válido." };
   if (!Number.isInteger(dia) || dia < 1 || dia > 28) return { erro: "O dia de vencimento deve ser entre 1 e 28." };
 
@@ -140,8 +143,8 @@ export async function gerarMensalidades(_: Resultado, form: FormData): Promise<R
     .lte("competencia", `${ano}-12-01`);
   const jaCriadas = new Set((existentes ?? []).map((c) => c.competencia));
 
-  const novas = Array.from({ length: 12 }, (_, i) => {
-    const mes = String(i + 1).padStart(2, "0");
+  const novas = Array.from({ length: 13 - inicio }, (_, i) => {
+    const mes = String(inicio + i).padStart(2, "0");
     return {
       tipo: "mensalidade" as const,
       titulo: `Mensalidade ${mes}/${ano}`,
@@ -151,7 +154,7 @@ export async function gerarMensalidades(_: Resultado, form: FormData): Promise<R
     };
   }).filter((c) => !jaCriadas.has(c.competencia));
 
-  if (novas.length === 0) return { erro: `As mensalidades de ${ano} já existem.` };
+  if (novas.length === 0) return { erro: `Essas mensalidades de ${ano} já existem.` };
 
   const { error } = await supabase.from("cobrancas").insert(novas);
   if (error) return { erro: "Não foi possível gerar as mensalidades." };
