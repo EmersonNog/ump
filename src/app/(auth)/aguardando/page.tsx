@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { Clock, LogOut } from "lucide-react";
 import { sair } from "../actions";
 import { obterSessao } from "@/lib/auth";
-import { ConviteInstalar } from "@/components/instalar-app";
+import { AppInstaladoNaConta, ConviteInstalar } from "@/components/instalar-app";
 import { Notificacoes } from "@/components/notificacoes";
 
 export const metadata: Metadata = { title: "Aguardando aprovação" };
@@ -37,6 +37,7 @@ export default async function PaginaAguardando() {
           <LogOut className="size-[18px]" aria-hidden /> Sair
         </button>
       </form>
+      <AppInstaladoNaConta registrado={Boolean(sessao.perfil.app_instalado_em)} />
       <ConviteInstalar />
     </>
   );

@@ -176,3 +176,17 @@ export async function removerInscricaoPush(endpoint: string): Promise<Resultado>
   await db.from("push_subscriptions").delete().eq("endpoint", endpoint).eq("user_id", perfil.id);
   return { sucesso: "Notificações desativadas." };
 }
+
+/**
+ * Chamado pelo app aberto pelo ícone (modo instalado): marca na conta que ela já usa o app instalado, para os
+ * avisos de instalação pararem também no Safari do iPhone (que não informa isso ao site). Vale para conta pendente.
+ */
+export async function registrarAppInstalado(): Promise<void> {
+  const sessao = await obterSessao();
+  if (!sessao || sessao.perfil.app_instalado_em) return;
+  await createServiceClient()
+    .from("profiles")
+    .update({ app_instalado_em: new Date().toISOString() })
+    .eq("id", sessao.perfil.id)
+    .is("app_instalado_em", null);
+}

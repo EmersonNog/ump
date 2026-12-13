@@ -273,14 +273,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "aprovado_em": string | null,"ativo": boolean,"created_at": string,"email": string,"id": string,"nome": string,"papel": Database["public"]['Enums']["papel"],"telefone": string | null
+                    "app_instalado_em": string | null,"aprovado_em": string | null,"ativo": boolean,"created_at": string,"email": string,"id": string,"nome": string,"papel": Database["public"]['Enums']["papel"],"telefone": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "aprovado_em"?: string | null,"ativo"?: boolean,"created_at"?: string,"email": string,"id": string,"nome": string,"papel"?: Database["public"]['Enums']["papel"],"telefone"?: string | null
+                    "app_instalado_em"?: string | null,"aprovado_em"?: string | null,"ativo"?: boolean,"created_at"?: string,"email": string,"id": string,"nome": string,"papel"?: Database["public"]['Enums']["papel"],"telefone"?: string | null
                   }
                   Update: {
-                    "aprovado_em"?: string | null,"ativo"?: boolean,"created_at"?: string,"email"?: string,"id"?: string,"nome"?: string,"papel"?: Database["public"]['Enums']["papel"],"telefone"?: string | null
+                    "app_instalado_em"?: string | null,"aprovado_em"?: string | null,"ativo"?: boolean,"created_at"?: string,"email"?: string,"id"?: string,"nome"?: string,"papel"?: Database["public"]['Enums']["papel"],"telefone"?: string | null
                   }
                   Relationships: [
                     

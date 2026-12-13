@@ -63,9 +63,15 @@ Abra http://localhost:3000 e cadastre-se: você será o admin.
 
 - **Android / Chrome / Edge:** botão "Instalar" no app, ou menu do navegador → *Instalar app*.
 - **iPhone (iOS 16.4+):** Safari → Compartilhar → *Adicionar à Tela de Início*. No iPhone, as notificações só funcionam com o app instalado.
-- Para ativar, cada pessoa liga a chave em **Perfil → Notificações**.
+- Para ativar, cada pessoa liga a chave em **Perfil → Notificações** (ou na tela *Aguardando aprovação*, para saber quando for aprovada).
 
-Quem recebe notificação (só contas **ativas**; cadastro aguardando aprovação ou desativado não recebe nada):
+Enquanto o app não estiver instalado, ele convida a instalar: um convite que sobe na tela (no primeiro acesso e depois
+uma vez por dia de uso), um cartão no fim do feed (o "X" esconde até recarregar) e uma linha em **Perfil**. Os avisos só
+param com o app instalado. No iPhone o Safari não informa ao site se o app está na Tela de Início; por isso o app aberto
+pelo ícone grava na conta (`profiles.app_instalado_em`), e o Safari para de convidar quem já usa o app instalado.
+
+Quem recebe notificação (só contas **ativas**; desativadas não recebem nada; quem aguarda aprovação recebe só os avisos
+da própria conta):
 
 | Notificação | Quando | Quem recebe |
 | --- | --- | --- |
@@ -77,6 +83,7 @@ Quem recebe notificação (só contas **ativas**; cadastro aguardando aprovaçã
 | Comunicado da UMP | Admin publica comunicado com "Notificar os membros" | Todos (membros e admins) |
 | Atualize sua ficha cadastral | Admin pede atualização das fichas | Todos (membros e admins) |
 | Notificações ativadas 🔔 | A pessoa liga as notificações | Só ela (teste) |
+| Cadastro aprovado 🎉 | Admin aprova o cadastro | Só a pessoa aprovada |
 
 A notificação vai para o **aparelho**. Ao abrir o app, o aparelho passa a ser da conta logada nele, e **Sair** desliga as
 notificações daquele aparelho — assim um aparelho usado antes por um admin não continua recebendo avisos da diretoria.
