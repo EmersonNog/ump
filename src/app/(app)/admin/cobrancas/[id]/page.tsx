@@ -63,9 +63,7 @@ export default async function PaginaCobranca({ params }: PageProps<"/admin/cobra
           <div className="min-w-0 rounded-[14px] border border-borda bg-superficie px-4 py-4.5 sm:px-5">
             <dt className="text-sm font-medium text-suave">Valor</dt>
             <dd className="mt-1.5 text-xl font-bold tracking-tight break-words tabular-nums sm:text-2xl">{moeda(cobranca.valor)}</dd>
-            <dd className="mt-0.5 text-[13px] text-suave tabular-nums">
-              {cobranca.vencimento ? `Vence em ${data(cobranca.vencimento)}` : "Sem vencimento"}
-            </dd>
+            <dd className="mt-0.5 text-[13px] text-suave tabular-nums">Vence em {data(cobranca.vencimento)}</dd>
           </div>
           <div className="min-w-0 rounded-[14px] border border-borda bg-superficie px-4 py-4.5 sm:px-5">
             <dt className="text-sm font-medium text-suave">Arrecadado</dt>

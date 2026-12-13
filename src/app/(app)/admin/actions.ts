@@ -102,11 +102,13 @@ export async function criarEvento(_: Resultado, form: FormData): Promise<Resulta
   const titulo = String(form.get("titulo") ?? "").trim();
   const descricao = String(form.get("descricao") ?? "").trim();
   const valor = lerValor(String(form.get("valor") ?? ""));
-  const vencimento = String(form.get("vencimento") ?? "") || null;
+  const vencimento = String(form.get("vencimento") ?? "");
   const avisar = form.get("avisar") === "on";
 
   if (titulo.length < 2) return { erro: "Informe o nome do evento." };
   if (!valor) return { erro: "Informe um valor válido." };
+  // O vencimento é a data de referência do evento: quem se cadastra depois dele não deve o evento.
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(vencimento)) return { erro: "Informe o vencimento do evento." };
 
   const { error } = await supabase
     .from("cobrancas")

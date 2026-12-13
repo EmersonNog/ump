@@ -67,7 +67,7 @@ export default async function PaginaCobrancas() {
             </p>
             <p className="truncate text-sm text-suave">
               <span className="tabular-nums">{moeda(c.valor)}</span>
-              {c.vencimento && ` · vence ${data(c.vencimento)}`}
+              {` · vence ${data(c.vencimento)}`}
               {!c.ativa && " · Encerrada"}
             </p>
           </div>

@@ -18,8 +18,7 @@ const DIA = 86_400_000;
  * Texto do prazo, igual em todas as telas. `vencida` só vale para cobranças ainda em aberto.
  * Ex.: "Venceu há 16 dias", "Vence hoje", "Vence amanhã", "Vence em 31/01/2027".
  */
-export function prazo(vencimento: string | null, hoje: string, emAberto: boolean): { texto: string; vencida: boolean } | null {
-  if (!vencimento) return null;
+export function prazo(vencimento: string, hoje: string, emAberto: boolean): { texto: string; vencida: boolean } {
   const dias = Math.round((Date.parse(`${vencimento}T00:00:00Z`) - Date.parse(`${hoje}T00:00:00Z`)) / DIA);
   if (!emAberto) return { texto: `Vencimento ${data(vencimento)}`, vencida: false };
   if (dias < 0) return { texto: dias === -1 ? "Venceu ontem" : `Venceu há ${-dias} dias`, vencida: true };
@@ -54,10 +53,10 @@ export function situacaoPorCobranca(cobrancas: Cobranca[], pagamentos: Pagamento
 /**
  * Regra única de quem deve o quê, a partir do dia em que a pessoa entrou na UMP (`entrada`, "YYYY-MM-DD" em Brasília):
  * mensalidade, a partir do mês de entrada; evento, só se o vencimento ainda não tinha passado quando ela entrou
- * (evento que já aconteceu não é cobrado de quem chegou depois). Evento sem vencimento vale para todos.
+ * (evento que já aconteceu não é cobrado de quem chegou depois).
  */
 export function valeParaMembro(c: Pick<Cobranca, "tipo" | "competencia" | "vencimento">, entrada: string) {
-  if (c.tipo === "evento") return !c.vencimento || c.vencimento >= entrada;
+  if (c.tipo === "evento") return c.vencimento >= entrada;
   return (c.competencia ?? "") >= primeiroDiaDoMes(entrada);
 }
 

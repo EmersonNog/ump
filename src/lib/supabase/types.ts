@@ -91,14 +91,14 @@ isOneToOne: false
                   ]
                 },"cobrancas": {
                   Row: {
-                    "ativa": boolean,"competencia": string | null,"created_at": string,"descricao": string | null,"id": string,"tipo": Database["public"]['Enums']["cobranca_tipo"],"titulo": string,"valor": number,"vencimento": string | null
+                    "ativa": boolean,"competencia": string | null,"created_at": string,"descricao": string | null,"id": string,"tipo": Database["public"]['Enums']["cobranca_tipo"],"titulo": string,"valor": number,"vencimento": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "ativa"?: boolean,"competencia"?: string | null,"created_at"?: string,"descricao"?: string | null,"id"?: string,"tipo": Database["public"]['Enums']["cobranca_tipo"],"titulo": string,"valor": number,"vencimento"?: string | null
+                    "ativa"?: boolean,"competencia"?: string | null,"created_at"?: string,"descricao"?: string | null,"id"?: string,"tipo": Database["public"]['Enums']["cobranca_tipo"],"titulo": string,"valor": number,"vencimento": string
                   }
                   Update: {
-                    "ativa"?: boolean,"competencia"?: string | null,"created_at"?: string,"descricao"?: string | null,"id"?: string,"tipo"?: Database["public"]['Enums']["cobranca_tipo"],"titulo"?: string,"valor"?: number,"vencimento"?: string | null
+                    "ativa"?: boolean,"competencia"?: string | null,"created_at"?: string,"descricao"?: string | null,"id"?: string,"tipo"?: Database["public"]['Enums']["cobranca_tipo"],"titulo"?: string,"valor"?: number,"vencimento"?: string
                   }
                   Relationships: [
                     

@@ -25,7 +25,7 @@ export default async function PaginaMensalidades({ searchParams }: PageProps<"/m
       .select("*")
       .eq("ativa", true)
       .order("competencia", { ascending: true, nullsFirst: false })
-      .order("vencimento", { ascending: true, nullsFirst: false }),
+      .order("vencimento", { ascending: true }),
     supabase.from("pagamentos").select("*").eq("membro_id", perfil.id),
   ]);
 
@@ -41,10 +41,8 @@ export default async function PaginaMensalidades({ searchParams }: PageProps<"/m
   const futuras = itens.filter((i) => !vigente(i.cobranca) && aberta(i));
   const totalAberto = aPagar.reduce((soma, i) => soma + Number(i.cobranca.valor), 0);
 
-  // A mais urgente: menor vencimento (sem vencimento vai para o fim).
-  const prioridade = [...aPagar].sort((a, b) =>
-    (a.cobranca.vencimento ?? "9999").localeCompare(b.cobranca.vencimento ?? "9999"),
-  )[0];
+  // A mais urgente: menor vencimento.
+  const prioridade = [...aPagar].sort((a, b) => a.cobranca.vencimento.localeCompare(b.cobranca.vencimento))[0];
   const prazoPrioridade = prioridade ? prazo(prioridade.cobranca.vencimento, hoje, true) : null;
 
   // Linha do ano: situação de cada mês.
@@ -277,9 +275,7 @@ function LinhaCobranca({ item, hoje }: { item: ItemCobranca; hoje: string }) {
       ? { texto: `Não pago${pagamento?.motivo ? `: ${pagamento.motivo}` : ""}`, classe: "text-red-700 dark:text-red-400" }
       : situacao === "em_analise"
         ? { texto: "A diretoria está conferindo", classe: "text-azul-700 dark:text-azul-300" }
-        : prazoItem
-          ? { texto: prazoItem.texto, classe: prazoItem.vencida ? "text-red-700 dark:text-red-400" : "text-suave" }
-          : { texto: cobranca.tipo === "evento" ? "Evento" : "Mensalidade", classe: "text-suave" };
+        : { texto: prazoItem.texto, classe: prazoItem.vencida ? "text-red-700 dark:text-red-400" : "text-suave" };
 
   const conteudo = (
     <>

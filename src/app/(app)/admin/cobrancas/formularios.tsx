@@ -53,7 +53,7 @@ export function FormEvento() {
           <Entrada name="valor" inputMode="decimal" placeholder="150,00" required />
         </Campo>
         <Campo rotulo="Vencimento">
-          <Entrada name="vencimento" type="date" />
+          <Entrada name="vencimento" type="date" required />
         </Campo>
       </div>
       <Campo rotulo="Descrição" dica="Opcional">

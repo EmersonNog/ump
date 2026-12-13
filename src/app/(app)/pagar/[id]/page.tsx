@@ -46,16 +46,11 @@ export default async function PaginaPagar({ params }: PageProps<"/pagar/[id]">) 
           <div className="flex flex-col sm:items-end">
             <p className="text-3xl font-bold tracking-tight tabular-nums">{moeda(cobranca.valor)}</p>
             <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm">
-              {prazoCobranca && (
-                <span
-                  className={cx(
-                    "tabular-nums",
-                    prazoCobranca.vencida ? "font-medium text-red-700 dark:text-red-400" : "text-suave",
-                  )}
-                >
-                  {prazoCobranca.texto}
-                </span>
-              )}
+              <span
+                className={cx("tabular-nums", prazoCobranca.vencida ? "font-medium text-red-700 dark:text-red-400" : "text-suave")}
+              >
+                {prazoCobranca.texto}
+              </span>
               <Selo situacao={situacao} />
             </div>
           </div>

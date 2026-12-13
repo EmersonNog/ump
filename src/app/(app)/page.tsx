@@ -52,7 +52,7 @@ export default async function PaginaInicio({ searchParams }: PageProps<"/">) {
   const aberta = (i: ItemCobranca) => i.situacao === "pendente" || i.situacao === "nao_pago";
   const aPagar = itens.filter((i) => vigente(i.cobranca) && aberta(i));
   const totalAberto = aPagar.reduce((soma, i) => soma + Number(i.cobranca.valor), 0);
-  const maisUrgente = [...aPagar].sort((a, b) => (a.cobranca.vencimento ?? "9999").localeCompare(b.cobranca.vencimento ?? "9999"))[0];
+  const maisUrgente = [...aPagar].sort((a, b) => a.cobranca.vencimento.localeCompare(b.cobranca.vencimento))[0];
   const prazoUrgente = maisUrgente ? prazo(maisUrgente.cobranca.vencimento, hoje, true) : null;
 
   const fichaPendenteAgora = fichaPendente(ficha, campanha?.criada_em ?? null);
