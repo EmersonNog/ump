@@ -18,7 +18,11 @@ if (pushConfigurado) {
   );
 }
 
-type Destino = { usuarios: string[] } | { papel: "admin" | "todos" };
+/**
+ * `pendentes`: inclui contas que ainda aguardam a primeira aprovação (só para avisos da própria conta,
+ * como o teste ao ativar as notificações na tela de espera). Contas desativadas nunca recebem.
+ */
+type Destino = { usuarios: string[]; pendentes?: boolean } | { papel: "admin" | "todos" };
 
 /**
  * Envia Web Push (gratuito) para os dispositivos inscritos de quem está ativo.
@@ -32,9 +36,14 @@ export function notificar(destino: Destino, notificacao: Notificacao) {
 async function enviar(destino: Destino, notificacao: Notificacao) {
   try {
     const db = createServiceClient();
-    let perfis = db.from("profiles").select("id").eq("ativo", true);
-    if ("usuarios" in destino) perfis = perfis.in("id", destino.usuarios);
-    else if (destino.papel === "admin") perfis = perfis.eq("papel", "admin");
+    let perfis = db.from("profiles").select("id");
+    if ("usuarios" in destino) {
+      perfis = perfis.in("id", destino.usuarios);
+      perfis = destino.pendentes ? perfis.or("ativo.eq.true,aprovado_em.is.null") : perfis.eq("ativo", true);
+    } else {
+      perfis = perfis.eq("ativo", true);
+      if (destino.papel === "admin") perfis = perfis.eq("papel", "admin");
+    }
     const { data } = await perfis;
     const usuarios = (data ?? []).map((p) => p.id);
     if (usuarios.length === 0) return;

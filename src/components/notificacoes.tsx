@@ -14,7 +14,8 @@ function base64UrlParaBytes(base64: string) {
 
 type Estado = "carregando" | "indisponivel" | "precisa-instalar" | "bloqueado" | "ativo" | "inativo";
 
-export function Notificacoes() {
+/** `descricao`: texto exibido enquanto as notificações estão desligadas (muda conforme a tela). */
+export function Notificacoes({ descricao = "Receba avisos quando seu pagamento for conferido e quando houver novas cobranças." }: { descricao?: string }) {
   const [estado, setEstado] = useState<Estado>("carregando");
   const [ocupado, setOcupado] = useState(false);
   const [mensagem, setMensagem] = useState<{ tipo: "erro" | "sucesso"; texto: string } | null>(null);
@@ -90,7 +91,7 @@ export function Notificacoes() {
     "precisa-instalar": "No iPhone, instale o app na Tela de Início para receber notificações.",
     bloqueado: "Notificações bloqueadas. Libere nas configurações do navegador para este site.",
     ativo: "Ativas neste aparelho.",
-    inativo: "Receba avisos quando seu pagamento for conferido e quando houver novas cobranças.",
+    inativo: descricao,
   };
 
   return (

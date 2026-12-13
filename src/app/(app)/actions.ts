@@ -1,7 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { exigirSessao } from "@/lib/auth";
+import { redirect } from "next/navigation";
+import { exigirSessao, obterSessao } from "@/lib/auth";
 import { tituloCobranca } from "@/lib/cobrancas";
 import { lerValor, moeda } from "@/lib/format";
 import { notificar } from "@/lib/push";
@@ -112,10 +113,27 @@ const SERVICO_PUSH = /^https:\/\/(fcm\.googleapis\.com|updates\.push\.services\.
 const inscricaoValida = (i: InscricaoPush) => SERVICO_PUSH.test(i?.endpoint ?? "") && Boolean(i.keys?.p256dh && i.keys?.auth);
 
 /**
+ * Quem pode ligar este aparelho às notificações: membro ativo (pelas regras normais do banco) ou conta que ainda
+ * aguarda a primeira aprovação, para ser avisada quando for aprovada. A regra "somente ativos" do banco barra a
+ * conta pendente, então para ela a gravação é feita pelo servidor, sempre presa ao `user_id` da própria sessão.
+ * Conta desativada (já aprovada antes) não recebe nada.
+ */
+async function sessaoDoAparelho() {
+  const sessao = await obterSessao();
+  if (!sessao) redirect("/entrar");
+  const { supabase, perfil } = sessao;
+  if (perfil.ativo) return { db: supabase, perfil, pendente: false };
+  if (!perfil.aprovado_em) return { db: createServiceClient(), perfil, pendente: true };
+  redirect("/aguardando");
+}
+
+type Banco = Awaited<ReturnType<typeof sessaoDoAparelho>>["db"];
+
+/**
  * Liga o aparelho à conta logada. Notificação vai para o aparelho, não para a pessoa: se outra conta usou este
  * aparelho antes, a inscrição dela é removida (só quando as chaves batem — quem tem as chaves é o próprio aparelho).
  */
-async function vincularAparelho(supabase: Awaited<ReturnType<typeof exigirSessao>>["supabase"], usuario: string, inscricao: InscricaoPush) {
+async function vincularAparelho(db: Banco, usuario: string, inscricao: InscricaoPush) {
   await createServiceClient()
     .from("push_subscriptions")
     .delete()
@@ -123,7 +141,7 @@ async function vincularAparelho(supabase: Awaited<ReturnType<typeof exigirSessao
     .eq("p256dh", inscricao.keys.p256dh)
     .eq("auth", inscricao.keys.auth)
     .neq("user_id", usuario);
-  const { error } = await supabase.from("push_subscriptions").upsert(
+  const { error } = await db.from("push_subscriptions").upsert(
     { user_id: usuario, endpoint: inscricao.endpoint, p256dh: inscricao.keys.p256dh, auth: inscricao.keys.auth },
     { onConflict: "endpoint" },
   );
@@ -131,13 +149,15 @@ async function vincularAparelho(supabase: Awaited<ReturnType<typeof exigirSessao
 }
 
 export async function salvarInscricaoPush(inscricao: InscricaoPush): Promise<Resultado> {
-  const { supabase, perfil } = await exigirSessao();
+  const { db, perfil, pendente } = await sessaoDoAparelho();
   if (!inscricaoValida(inscricao)) return { erro: "Inscrição inválida." };
-  if (!(await vincularAparelho(supabase, perfil.id, inscricao))) return { erro: "Não foi possível ativar as notificações." };
+  if (!(await vincularAparelho(db, perfil.id, inscricao))) return { erro: "Não foi possível ativar as notificações." };
 
   notificar(
-    { usuarios: [perfil.id] },
-    { title: "Notificações ativadas 🔔", body: "Você será avisado sobre seus pagamentos.", url: "/perfil", tag: "teste" },
+    { usuarios: [perfil.id], pendentes: pendente },
+    pendente
+      ? { title: "Notificações ativadas 🔔", body: "Você será avisado aqui quando a diretoria aprovar seu cadastro.", url: "/aguardando", tag: "teste" }
+      : { title: "Notificações ativadas 🔔", body: "Você será avisado sobre seus pagamentos.", url: "/perfil", tag: "teste" },
   );
   return { sucesso: "Notificações ativadas." };
 }
@@ -152,7 +172,7 @@ export async function sincronizarAparelho(inscricao: InscricaoPush): Promise<voi
 }
 
 export async function removerInscricaoPush(endpoint: string): Promise<Resultado> {
-  const { supabase, perfil } = await exigirSessao();
-  await supabase.from("push_subscriptions").delete().eq("endpoint", endpoint).eq("user_id", perfil.id);
+  const { db, perfil } = await sessaoDoAparelho();
+  await db.from("push_subscriptions").delete().eq("endpoint", endpoint).eq("user_id", perfil.id);
   return { sucesso: "Notificações desativadas." };
 }

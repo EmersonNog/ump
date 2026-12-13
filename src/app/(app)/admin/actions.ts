@@ -22,6 +22,11 @@ export async function aprovarCadastro(id: string): Promise<Resultado> {
   if (!pendente) return { erro: "Este cadastro não está mais aguardando aprovação." };
   const { error } = await supabase.from("profiles").update({ ativo: true }).eq("id", id);
   if (error) return { erro: "Não foi possível aprovar." };
+  // Chega nos aparelhos em que a pessoa ativou as notificações na tela de espera.
+  notificar(
+    { usuarios: [id] },
+    { title: "Cadastro aprovado 🎉", body: "Bem-vindo à UMP Jóquei! Seu acesso ao app já está liberado.", url: "/", tag: "cadastro-aprovado" },
+  );
   revalidatePath("/", "layout");
   return { sucesso: `${pendente.nome.split(" ")[0]} já pode acessar o app.` };
 }
