@@ -21,7 +21,7 @@ Tudo cabe nos planos gratuitos: Supabase Free, Vercel Hobby e Web Push sem nenhu
 | Calendário da UMP: vê a programação de cada dia e confirma se vai ou não | Cadastrar, editar e excluir eventos no calendário e ver quem confirmou |
 
 - **O primeiro usuário cadastrado vira administrador automaticamente.** Os demais cadastros ficam **aguardando aprovação**: a pessoa não vê nada até um admin **Aprovar** em *Diretoria → Aprovações* (com contador no menu; os admins recebem notificação de cada novo cadastro). **Recusar** apaga a conta. Em *Membros*, **Desativar** bloqueia o acesso de quem já era membro.
-- As mensalidades contam a partir do mês em que o membro se cadastrou.
+- Nada é cobrado retroativamente de quem entra depois: as mensalidades contam a partir do mês em que o membro se cadastrou, e eventos com vencimento anterior ao dia do cadastro não aparecem para ele (evento sem vencimento vale para todos). A data de cadastro é considerada no horário de Brasília. A regra fica em `valeParaMembro` (`src/lib/cobrancas.ts`) e vale igual na tela do membro e nas telas da diretoria.
 - A segurança fica no banco (RLS): o membro só vê os próprios pagamentos, comprovantes e ficha; não altera status, cobranças, o próprio papel/situação nem as datas que o sistema usa. Conta inativa não lê nenhuma tabela.
 - Trocar a senha logado exige a senha atual (pelo link de "Esqueci minha senha" não precisa). Sair desliga as notificações daquele aparelho.
 - O Pix da UMP é fixo, definido em `src/lib/pix.ts` (`PIX_UMP`). Para trocar de conta, substitua o código copia e cola ali e publique. Se o código estiver inválido, o build falha em vez de publicar um Pix errado.

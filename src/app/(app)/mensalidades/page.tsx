@@ -6,7 +6,7 @@ import { EtiquetaData } from "@/components/etiqueta-data";
 import { Bloco, BotaoLink, Logo, Titulo, cx } from "@/components/ui";
 import { exigirSessao } from "@/lib/auth";
 import { itensDoMembro, prazo, tituloCobranca, type Cobranca, type ItemCobranca } from "@/lib/cobrancas";
-import { hojeISO, moeda, primeiroDiaDoMes } from "@/lib/format";
+import { diaEmSP, hojeISO, moeda, primeiroDiaDoMes } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Mensalidades" };
 
@@ -30,9 +30,9 @@ export default async function PaginaMensalidades({ searchParams }: PageProps<"/m
   ]);
 
   const mesAtual = primeiroDiaDoMes(hoje);
-  const mesEntrada = primeiroDiaDoMes(perfil.created_at.slice(0, 10));
+  const mesEntrada = primeiroDiaDoMes(diaEmSP(perfil.created_at));
 
-  // Mensalidades contam a partir do mês em que o membro entrou.
+  // Mensalidades contam a partir do mês em que o membro entrou; eventos, só os que não tinham passado.
   const itens = itensDoMembro(cobrancas ?? [], pagamentos ?? [], perfil.created_at);
   const vigente = (c: Cobranca) => c.tipo === "evento" || (c.competencia ?? "") <= mesAtual;
   const aberta = (i: ItemCobranca) => i.situacao === "pendente" || i.situacao === "nao_pago";

@@ -27,9 +27,16 @@ export function competencia(iso: string) {
   return texto.charAt(0).toUpperCase() + texto.slice(1);
 }
 
+const diaSP = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" });
+
 /** Hoje em São Paulo, "YYYY-MM-DD". */
 export function hojeISO() {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
+  return diaSP.format(new Date());
+}
+
+/** Dia ("YYYY-MM-DD") de um instante do banco (timestamptz, gravado em UTC) no horário de Brasília. */
+export function diaEmSP(instante: string) {
+  return diaSP.format(new Date(instante));
 }
 
 export function primeiroDiaDoMes(iso: string) {

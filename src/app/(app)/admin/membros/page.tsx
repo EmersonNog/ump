@@ -3,8 +3,8 @@ import Link from "next/link";
 import { ChevronRight, CircleAlert, MessageCircle, Users, WalletCards } from "lucide-react";
 import { Bloco, Titulo, cx, segmentos, Indicador } from "@/components/ui";
 import { exigirAdmin } from "@/lib/auth";
-import { situacaoPorCobranca } from "@/lib/cobrancas";
-import { data, hojeISO, moeda, primeiroDiaDoMes } from "@/lib/format";
+import { situacaoPorCobranca, valeParaMembro } from "@/lib/cobrancas";
+import { data, diaEmSP, hojeISO, moeda, primeiroDiaDoMes } from "@/lib/format";
 import { AcoesMembro, MenuMembro } from "./acoes";
 import { formatarTelefone, numeroWhatsApp } from "@/lib/telefone";
 
@@ -51,10 +51,10 @@ export default async function PaginaMembros({ searchParams }: PageProps<"/admin/
   const mesAtual = primeiroDiaDoMes(hojeISO());
   const linhas = (membros ?? []).map((m) => {
     const meus = (pagamentos ?? []).filter((p) => p.membro_id === m.id);
-    const mesEntrada = primeiroDiaDoMes(m.created_at.slice(0, 10));
+    const entrada = diaEmSP(m.created_at);
     // Mensalidades vencidas ou do mês atual, desde que o membro entrou (mesma regra da tela do membro).
     const mensalidades = (cobrancas ?? []).filter(
-      (c) => c.tipo === "mensalidade" && (c.competencia ?? "") >= mesEntrada && (c.competencia ?? "") <= mesAtual,
+      (c) => c.tipo === "mensalidade" && valeParaMembro(c, entrada) && (c.competencia ?? "") <= mesAtual,
     );
     const abertas = situacaoPorCobranca(mensalidades, meus).filter((i) => i.situacao === "pendente" || i.situacao === "nao_pago");
     const pagos = meus.filter((p) => p.status === "pago");
@@ -65,6 +65,7 @@ export default async function PaginaMembros({ searchParams }: PageProps<"/admin/
 
     return {
       membro: m,
+      entrada,
       abertas: abertas.length,
       meses,
       valorAberto,
@@ -189,7 +190,7 @@ export default async function PaginaMembros({ searchParams }: PageProps<"/admin/
                       {!l.membro.ativo && <Etiqueta>Inativo</Etiqueta>}
                     </p>
                     <p className="truncate text-xs text-suave">
-                      Desde {mesAno.format(new Date(`${l.membro.created_at.slice(0, 10)}T00:00:00Z`)).replace(". de", "")}
+                      Desde {mesAno.format(new Date(`${l.entrada}T00:00:00Z`)).replace(". de", "")}
                       {l.membro.telefone ? ` · ${formatarTelefone(l.membro.telefone)}` : ""}
                     </p>
                   </div>
@@ -294,7 +295,7 @@ export default async function PaginaMembros({ searchParams }: PageProps<"/admin/
                           </p>
                           <p className="text-xs text-suave">{l.membro.email}</p>
                           <p className="text-xs text-suave tabular-nums">
-                            {l.membro.telefone ? `${formatarTelefone(l.membro.telefone)} · ` : ""}desde {data(l.membro.created_at.slice(0, 10))}
+                            {l.membro.telefone ? `${formatarTelefone(l.membro.telefone)} · ` : ""}desde {data(l.entrada)}
                           </p>
                         </div>
                       </div>

@@ -1,6 +1,6 @@
 import type { Database } from "@/lib/supabase/types";
 import type { Situacao } from "@/components/ui";
-import { competencia, data } from "@/lib/format";
+import { competencia, data, diaEmSP, primeiroDiaDoMes } from "@/lib/format";
 
 export type Cobranca = Database["public"]["Tables"]["cobrancas"]["Row"];
 export type Pagamento = Database["public"]["Tables"]["pagamentos"]["Row"];
@@ -52,11 +52,20 @@ export function situacaoPorCobranca(cobrancas: Cobranca[], pagamentos: Pagamento
 }
 
 /**
- * Cobranças que valem para o membro, com a situação de cada uma:
- * eventos sempre; mensalidades a partir do mês em que ele se cadastrou.
+ * Regra única de quem deve o quê, a partir do dia em que a pessoa entrou na UMP (`entrada`, "YYYY-MM-DD" em Brasília):
+ * mensalidade, a partir do mês de entrada; evento, só se o vencimento ainda não tinha passado quando ela entrou
+ * (evento que já aconteceu não é cobrado de quem chegou depois). Evento sem vencimento vale para todos.
  */
+export function valeParaMembro(c: Pick<Cobranca, "tipo" | "competencia" | "vencimento">, entrada: string) {
+  if (c.tipo === "evento") return !c.vencimento || c.vencimento >= entrada;
+  return (c.competencia ?? "") >= primeiroDiaDoMes(entrada);
+}
+
+/** Cobranças que valem para o membro (ver `valeParaMembro`), com a situação de cada uma. `cadastradoEm`: `profiles.created_at`. */
 export function itensDoMembro(cobrancas: Cobranca[], pagamentos: Pagamento[], cadastradoEm: string): ItemCobranca[] {
-  const mesEntrada = `${cadastradoEm.slice(0, 7)}-01`;
-  const relevantes = cobrancas.filter((c) => c.tipo === "evento" || (c.competencia ?? "") >= mesEntrada);
-  return situacaoPorCobranca(relevantes, pagamentos);
+  const entrada = diaEmSP(cadastradoEm);
+  return situacaoPorCobranca(
+    cobrancas.filter((c) => valeParaMembro(c, entrada)),
+    pagamentos,
+  );
 }

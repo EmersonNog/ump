@@ -4,8 +4,8 @@ import { ChevronDown, ChevronRight, Plus } from "lucide-react";
 import { EtiquetaData } from "@/components/etiqueta-data";
 import { Bloco, BotaoLink, Titulo, cx } from "@/components/ui";
 import { exigirAdmin } from "@/lib/auth";
-import { type Cobranca } from "@/lib/cobrancas";
-import { competencia, data, hojeISO, moeda } from "@/lib/format";
+import { type Cobranca, valeParaMembro } from "@/lib/cobrancas";
+import { competencia, data, diaEmSP, hojeISO, moeda } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Cobranças" };
 
@@ -43,10 +43,9 @@ export default async function PaginaCobrancas() {
   }
   const anos = [...porAno.keys()].sort((a, b) => b.localeCompare(a));
 
-  // Mensalidade: só conta quem já era membro no mês de referência (igual à tela de detalhe).
-  const elegiveisDe = (c: Cobranca) =>
-    (membros ?? []).filter((m) => c.tipo === "evento" || m.created_at.slice(0, 7) <= (c.competencia ?? "").slice(0, 7))
-      .length;
+  // Quantos membros ativos devem a cobrança (mesma regra da tela do membro e do detalhe).
+  const entradas = (membros ?? []).map((m) => diaEmSP(m.created_at));
+  const elegiveisDe = (c: Cobranca) => entradas.filter((entrada) => valeParaMembro(c, entrada)).length;
 
   const linha = (c: Cobranca) => {
     const { pagos, analise } = contagem.get(c.id) ?? { pagos: 0, analise: 0 };

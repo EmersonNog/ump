@@ -4,8 +4,8 @@ import { notFound } from "next/navigation";
 import { MessageCircle } from "lucide-react";
 import { Bloco, Selo, Titulo } from "@/components/ui";
 import { exigirAdmin } from "@/lib/auth";
-import { situacaoPorCobranca, tituloCobranca } from "@/lib/cobrancas";
-import { data, moeda } from "@/lib/format";
+import { situacaoPorCobranca, tituloCobranca, valeParaMembro } from "@/lib/cobrancas";
+import { data, diaEmSP, moeda } from "@/lib/format";
 import { AcoesCobranca } from "./acoes";
 import { numeroWhatsApp } from "@/lib/telefone";
 
@@ -23,15 +23,10 @@ export default async function PaginaCobranca({ params }: PageProps<"/admin/cobra
   ]);
   if (!cobranca) notFound();
 
-  // Ativos (mensalidade: só quem já era membro no mês) + quem já enviou algo.
+  // Ativos que devem esta cobrança (mesma regra da tela do membro) + quem já enviou algo.
   const comEnvio = new Set((pagamentos ?? []).map((p) => p.membro_id));
   const linhas = (membros ?? [])
-    .filter(
-      (m) =>
-        comEnvio.has(m.id) ||
-        (m.ativo &&
-          (cobranca.tipo === "evento" || m.created_at.slice(0, 7) <= (cobranca.competencia ?? "").slice(0, 7))),
-    )
+    .filter((m) => comEnvio.has(m.id) || (m.ativo && valeParaMembro(cobranca, diaEmSP(m.created_at))))
     .map((m) => {
       const [item] = situacaoPorCobranca([cobranca], (pagamentos ?? []).filter((p) => p.membro_id === m.id));
       return { membro: m, ...item };
