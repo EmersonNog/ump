@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { ConviteInstalar } from "@/components/instalar-app";
 import { BarraInferior, MenuLateral } from "@/components/navegacao";
 import { SincronizarAparelho } from "@/components/sincronizar-aparelho";
 import { BotaoTema } from "@/components/tema";
@@ -41,6 +42,7 @@ export default async function LayoutApp({ children }: { children: ReactNode }) {
 
       <BarraInferior admin={admin} pendentes={pendentes + aprovacoes} />
       <SincronizarAparelho />
+      <ConviteInstalar />
     </div>
   );
 }
