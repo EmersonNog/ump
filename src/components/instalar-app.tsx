@@ -6,8 +6,14 @@ import { Botao, cx } from "./ui";
 
 type EventoInstalacao = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
 
-const CHAVE_DISPENSA = "ump:instalar-dispensado";
-const CHAVE_CONVITE = "ump:convite-instalar-visto";
+/*
+ * Os avisos só param quando o app está instalado. Fechar o cartão vale até a página carregar de novo;
+ * o convite volta uma vez por dia de uso.
+ */
+const CHAVE_CONVITE = "ump:convite-instalar-em";
+const INTERVALO_CONVITE = 24 * 60 * 60 * 1000;
+/** No iPhone o Safari não conta ao site se o app já está na Tela de Início: a pessoa avisa ("Já instalei"). */
+const CHAVE_INSTALADO_IOS = "ump:instalado-ios";
 
 /*
  * O navegador dispara `beforeinstallprompt` uma vez por carregamento, e o `prompt()` só pode ser usado uma vez.
@@ -41,7 +47,8 @@ function lerPlataforma(): Plataforma {
     instaladoAgora || window.matchMedia("(display-mode: standalone)").matches || ("standalone" in navigator && navigator.standalone === true);
   if (instalado) return "instalado";
   // No iPhone só o Safari instala (Chrome/Firefox do iOS não têm "Adicionar à Tela de Início").
-  return /iphone|ipad|ipod/i.test(navigator.userAgent) && !/crios|fxios/i.test(navigator.userAgent) ? "ios" : "outro";
+  if (!/iphone|ipad|ipod/i.test(navigator.userAgent) || /crios|fxios/i.test(navigator.userAgent)) return "outro";
+  return localStorage.getItem(CHAVE_INSTALADO_IOS) ? "instalado" : "ios";
 }
 
 /** Estado da instalação neste aparelho. `podeInstalar`: dá para mostrar o botão (Android/computador) ou os passos (iPhone). */
@@ -58,11 +65,18 @@ function useInstalacao() {
     return (await e.userChoice).outcome === "accepted";
   }
 
+  /** iPhone: a pessoa confirma que já adicionou à Tela de Início; os avisos param neste navegador. */
+  function jaInstalei() {
+    localStorage.setItem(CHAVE_INSTALADO_IOS, "1");
+    avisar();
+  }
+
   return {
     plataforma,
     ios: plataforma === "ios",
     podeInstalar: plataforma === "ios" || (plataforma === "outro" && evento !== null),
     instalar,
+    jaInstalei,
   };
 }
 
@@ -115,24 +129,29 @@ function PassosIos({ escuro = false }: { escuro?: boolean }) {
   );
 }
 
+function BotaoJaInstalei({ aoClicar, escuro = false }: { aoClicar: () => void; escuro?: boolean }) {
+  return (
+    <button
+      type="button"
+      onClick={aoClicar}
+      className={cx("text-sm font-medium underline-offset-4 hover:underline", escuro ? "text-white/75 hover:text-white" : "text-suave hover:text-texto")}
+    >
+      Já instalei
+    </button>
+  );
+}
+
 /**
- * Convite para instalar o app. No Início, cartão com a cara da marca (dispensável no "X");
- * no Perfil (`sempreVisivel`), uma linha da lista de preferências enquanto o app não estiver instalado.
+ * Convite para instalar o app, enquanto ele não estiver instalado. No Início, cartão com a cara da marca
+ * (o "X" esconde até a página carregar de novo); no Perfil (`sempreVisivel`), uma linha das preferências.
  */
 export function InstalarApp({ sempreVisivel = false }: { sempreVisivel?: boolean }) {
-  const { ios, podeInstalar, instalar } = useInstalacao();
+  const { ios, podeInstalar, instalar, jaInstalei } = useInstalacao();
   const [dispensado, setDispensado] = useState(false);
-
-  useEffect(() => {
-    // Preferência salva no aparelho; só existe no cliente.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (!sempreVisivel && localStorage.getItem(CHAVE_DISPENSA)) setDispensado(true);
-  }, [sempreVisivel]);
 
   if (!podeInstalar || dispensado) return null;
 
   function dispensar() {
-    localStorage.setItem(CHAVE_DISPENSA, "1");
     setDispensado(true);
   }
 
@@ -152,8 +171,9 @@ export function InstalarApp({ sempreVisivel = false }: { sempreVisivel?: boolean
           )}
         </div>
         {ios && (
-          <div className="mt-3 sm:pl-[3.125rem]">
+          <div className="mt-3 space-y-2 sm:pl-[3.125rem]">
             <PassosIos />
+            <BotaoJaInstalei aoClicar={jaInstalei} />
           </div>
         )}
       </div>
@@ -191,8 +211,11 @@ export function InstalarApp({ sempreVisivel = false }: { sempreVisivel?: boolean
 
       <div className="mt-5">
         {ios ? (
-          <div className="rounded-xl bg-white/10 p-3.5 ring-1 ring-white/10">
-            <PassosIos escuro />
+          <div className="space-y-3">
+            <div className="rounded-xl bg-white/10 p-3.5 ring-1 ring-white/10">
+              <PassosIos escuro />
+            </div>
+            <BotaoJaInstalei aoClicar={jaInstalei} escuro />
           </div>
         ) : (
           <Botao type="button" className="h-11 w-full gap-2 text-[15px] font-semibold" onClick={instalar}>
@@ -205,19 +228,20 @@ export function InstalarApp({ sempreVisivel = false }: { sempreVisivel?: boolean
 }
 
 /**
- * Primeiro acesso neste aparelho: convite (não obrigatório) para instalar. Aparece uma vez só, quando dá para
- * instalar (botão do navegador ou passos do iPhone); "Agora não" fecha e o cartão do Início continua disponível.
+ * Convite (não obrigatório) para instalar: aparece no primeiro acesso e volta uma vez por dia de uso, até o app
+ * ser instalado. "Agora não" só fecha; o cartão do Início continua disponível.
  */
 export function ConviteInstalar() {
-  const { ios, podeInstalar, instalar } = useInstalacao();
+  const { ios, podeInstalar, instalar, jaInstalei } = useInstalacao();
   const [aberto, setAberto] = useState(false);
   const ref = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
-    if (!podeInstalar || localStorage.getItem(CHAVE_CONVITE)) return;
+    if (!podeInstalar) return;
+    if (Date.now() - Number(localStorage.getItem(CHAVE_CONVITE) ?? 0) < INTERVALO_CONVITE) return;
     // Um respiro depois de a tela carregar, para não pular na cara de quem acabou de entrar.
     const espera = setTimeout(() => {
-      localStorage.setItem(CHAVE_CONVITE, "1");
+      localStorage.setItem(CHAVE_CONVITE, String(Date.now()));
       setAberto(true);
     }, 1200);
     return () => clearTimeout(espera);
@@ -294,6 +318,14 @@ export function ConviteInstalar() {
               <Botao type="button" variante="secundario" className="h-11 w-full" onClick={fechar}>
                 Entendi
               </Botao>
+              <div className="text-center">
+                <BotaoJaInstalei
+                  aoClicar={() => {
+                    jaInstalei();
+                    fechar();
+                  }}
+                />
+              </div>
             </>
           ) : (
             <>
