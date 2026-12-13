@@ -103,12 +103,6 @@ export function FormMensalidades({ anoAtual, mesAtual }: { anoAtual: number; mes
           <Entrada name="dia" type="number" defaultValue={10} min={1} max={28} required />
         </Campo>
       </div>
-      <p className="text-xs text-suave">
-        {inicio === 12
-          ? `Cria só a mensalidade de dezembro/${ano || "…"}.`
-          : `Cria ${13 - inicio} mensalidades: ${MESES[inicio - 1].toLowerCase()} a dezembro de ${ano || "…"}.`}{" "}
-        Meses que já existem são mantidos como estão.
-      </p>
       <Avisar />
       <BotaoEnviar className="w-full">Gerar mensalidades</BotaoEnviar>
     </form>

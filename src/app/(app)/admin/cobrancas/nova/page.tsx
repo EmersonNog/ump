@@ -12,7 +12,7 @@ const OPCOES = [
     tipo: "mensalidade",
     icone: CalendarDays,
     titulo: "Mensalidades",
-    descricao: "Cria as 12 mensalidades de um ano, com o mesmo valor e dia de vencimento.",
+    descricao: "Cria as mensalidades do ano a partir do mês escolhido, com o mesmo valor e dia de vencimento.",
   },
   {
     tipo: "evento",
